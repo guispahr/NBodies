@@ -1,0 +1,111 @@
+#pragma once
+
+#include "particle_storage.h"
+#include "particle.h"
+
+#include <cuda_runtime.h>
+#include <vector>
+
+template<int D, typename T>
+class ICudaParticleStorage
+{
+public:
+    using ParticleType = Particle<D, T>;
+
+    virtual ~ICudaParticleStorage() = default;
+
+    virtual ParticleType* getDeviceData() = 0;
+    virtual const ParticleType* getDeviceData() const = 0;
+};
+
+template<int D, typename T>
+class CudaParticleStorage final :
+    public ParticleStorage<D, T>,
+    public ICudaParticleStorage<D, T>
+{
+public:
+
+    using ParticleType = Particle<D, T>;
+
+    ~CudaParticleStorage()
+    {
+        if (d_particles_)
+            cudaFree(d_particles_);
+
+        d_particles_ = nullptr;
+    }
+
+    void initialize(
+        const std::vector<ParticleType>& particles
+    ) override
+    {
+        particleCount = particles.size();
+
+        if (particleCount == 0)
+            return;
+
+        if (d_particles_)
+            cudaFree(d_particles_);
+
+        d_particles_ = nullptr;
+
+        cudaMalloc(
+            &d_particles_,
+            particleCount * sizeof(ParticleType)
+        );
+
+        cudaMemcpy(
+            d_particles_,
+            particles.data(),
+            particleCount * sizeof(ParticleType),
+            cudaMemcpyHostToDevice
+        );
+    }
+
+    std::size_t size() const override
+    {
+        return particleCount;
+    }
+
+    void copyToCPU(
+        std::vector<ParticleType>& output
+    ) const override
+    {
+        output.resize(particleCount);
+
+        if (particleCount == 0)
+            return;
+
+        cudaMemcpy(
+            output.data(),
+            d_particles_,
+            particleCount * sizeof(ParticleType),
+            cudaMemcpyDeviceToHost
+        );
+    }
+
+    ParticleType* getDeviceData() override
+    {
+        return d_particles_;
+    }
+
+    const ParticleType* getDeviceData() const override
+    {
+        return d_particles_;
+    }
+
+    // ParticleType* getDeviceData()
+    // {
+    //     return d_particles_;
+    // }
+
+    // const ParticleType* getDeviceData() const
+    // {
+    //     return d_particles_;
+    // }
+
+private:
+
+    ParticleType* d_particles_ = nullptr;
+    std::size_t particleCount = 0;
+};

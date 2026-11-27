@@ -1,0 +1,35 @@
+# Visual Studio
+.vscode/
+x64/
+Debug/
+Release/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.pch
+*.idb
+
+# Build directories
+build/
+cmake-build-*/
+
+# unused
+/old/
+third_party/stb/
+
+# Simulation outputs
+*.csv
+*.dat
+*.bin
+
+# imgui ini
+*.ini
+
+# to be removed afterward
+reminder.txt
+other.ipynb
+
+# Temporary files
+*.tmp
+*.log

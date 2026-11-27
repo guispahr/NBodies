@@ -1,0 +1,143 @@
+Projects
+
+Objectives:
+
+reaction-diffusion/
+│
+├── CMakeLists.txt
+├── README.md
+├── LICENSE
+│
+├── assets/
+│   ├── shaders/
+│   │   ├── fullscreen.vert
+│   │   ├── reaction_diffusion.frag
+│   │   └── display.frag
+│   │
+│   └── textures/
+│
+├── src/
+│   │
+│   ├── main.cpp
+│   │
+│   ├── app/
+│   │   ├── Application.h
+│   │   ├── Application.cpp
+│   │   ├── Input.h
+│   │   └── Input.cpp
+│   │
+│   ├── simulation/
+│   │   ├── ReactionDiffusion.h
+│   │   ├── ReactionDiffusion.cpp
+│   │   ├── SimulationParameters.h
+│   │   ├── SimulationGrid.h
+│   │   └── SimulationGrid.cpp
+│   │
+│   ├── rendering/
+│   │   ├── Renderer.h
+│   │   ├── Renderer.cpp
+│   │   ├── Shader.h
+│   │   ├── Shader.cpp
+│   │   ├── Texture.h
+│   │   ├── Texture.cpp
+│   │   ├── Framebuffer.h
+│   │   └── Framebuffer.cpp
+│   │
+│   ├── graphics/
+│   │   ├── Camera.h
+│   │   ├── Camera.cpp
+│   │   ├── Mesh.h
+│   │   └── Mesh.cpp
+│   │
+│   └── ui/
+│       ├── DebugUI.h
+│       └── DebugUI.cpp
+│
+├── tests/
+│   ├── test_reaction_diffusion.cpp
+│   └── test_grid.cpp
+│
+└── external/
+    └── ...
+
+
+                    ┌─────────────────────┐
+                    │     Application     │
+                    │   input + UI + loop │
+                    └──────────┬──────────┘
+                               │
+                ┌──────────────┴──────────────┐
+                ▼                             ▼
+       ┌─────────────────┐          ┌─────────────────┐
+       │   Simulation    │          │    Renderer     │
+       │                 │          │                 │
+       │ ReactionDiffusion│         │ OpenGL          │
+       │ Grid            │          │ Shaders         │
+       │ Parameters      │          │ Textures        │
+       └─────────────────┘          └─────────────────┘
+                │                             │
+                │                             │
+                └──────────────┬──────────────┘
+                               ▼
+                         OpenGL / GPU
+
+
+Then the UI can manipulate without the simulation needing to know that ImGui exists.
+
+:
+
+                ┌─────────────┐
+                │   Debug UI  │
+                └──────┬──────┘
+                       │
+                       │ modifies
+                       ▼
+              SimulationParameters
+                       │
+                       ▼
+               ReactionDiffusion
+
+
+// CMakeLists.Txt
+
+cmake -S . -B build
+
+Then compile: 
+cmake --build build
+
+Executable is in build/
+
+Run it with:
+
+./build/myapp
+
+For debugging:
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+
+For release:
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+To run on window:
+
+1. download cuda toolkit to have nvcc
+2. download Visual Studio to have the Build Tools
+3. Install vcpkg
+cd C:\
+git clone https://github.com/microsoft/vcpkg.git
+cd C:\vcpkg
+.\bootstrap-vcpkg.bat
+
+confirm version: C:\vcpkg\vcpkg.exe version
+4. Install GLFW on Windows 64 bits: C:\vcpkg\vcpkg.exe install glfw3:x64-windows
+5. Make the build on windows from WSL:
+
+cmake -S "\\wsl.localhost\Ubuntu\home\guill\projects\c++_projects\reaction_diffusion" `
+      -B "C:\Users\guill\Desktop\c++_projects_windows\reaction_diffusion-build" `
+      -DCMAKE_TOOLCHAIN_FILE="C:\vcpkg\scripts\buildsystems\vcpkg.cmake" `
+      -DENABLE_CUDA_GL_INTEROP=ON
+
+cmake --build "C:\Users\guill\Desktop\c++_projects_windows\reaction_diffusion-build" --config Release -DENABLE_CUDA_GL_INTEROP=ON
+
+"C:\Users\guill\Desktop\c++_projects_windows\reaction_diffusion-build\Release\reaction_diffusion.exe"
