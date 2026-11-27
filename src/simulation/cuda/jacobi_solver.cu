@@ -43,6 +43,104 @@ JacobiSolver<D, T>::~JacobiSolver()
     release();
 }
 
+
+template<int D, typename T>
+void JacobiSolver<D, T>::solve(
+    Particle<D, T>* d_particles,
+    CudaContact<D, T>* d_contacts_,
+    std::size_t particleCount,
+    int threadsPerBlock,
+    int numBlocks
+)
+{
+    static_assert(D == 2 || D == 3);
+
+    if (particleCount == 0)
+    {
+        size_ = 0;
+        return;
+    }
+
+    if (threadsPerBlock <= 0 || numBlocks <= 0)
+        throw std::invalid_argument("Invalid CUDA launch dimensions.");
+
+    if (particleCount != size_)
+    {
+        release();
+
+        // Reserve memory for the new velocities buffer
+        size_ = particleCount;
+        const std::size_t bytesVel = particleCount * sizeof(Vec<D, T>);
+
+        CUDA_CHECK(cudaMalloc(&d_new_vel_, bytesVel));
+        
+        // Allocate temporary storage
+        cudaMalloc(&d_temp_storage_, temp_storage_bytes_);
+        CUDA_CHECK(cudaMalloc(
+            &d_maxResidual_,
+            sizeof(T)
+        ));
+
+        allocateResidualsBuffer();
+    }
+    
+    int numBlocksContact = static_cast<int>(
+        (totalContacts_ + threadsPerBlock - 1)
+        / threadsPerBlock
+    );
+
+    CUDA_CHECK(cudaMemset(
+        d_new_vel_,
+        0,
+        particleCount * sizeof(Vec<D, T>)
+    ));
+
+    // Iterate to find the final velocities
+    for (int i = 0; i < solverParameters.numIter; ++i)
+    {
+
+        accumulateImpulse<D, T>
+            <<<numBlocksContact, threadsPerBlock>>>(
+            d_particles,
+            d_new_vel_,
+            d_contacts_,
+            d_residuals_,
+            totalContacts_
+        );
+
+        applyVelocityDeltas<D, T>
+            <<<numBlocks, threadsPerBlock>>>(
+            d_particles,
+            d_new_vel_,
+            particleCount
+        );
+
+        if ((i + 1) % checkInterval == 0)
+        {
+            CUDA_CHECK(cub::DeviceReduce::Max(
+                d_reduceTemp_,
+                reduceTempBytes_,
+                d_residuals_,
+                d_maxResidual_,
+                totalContacts_
+            ));
+
+            T maxResidual = T(0);
+
+            CUDA_CHECK(cudaMemcpy(
+                &maxResidual,
+                d_maxResidual_,
+                sizeof(T),
+                cudaMemcpyDeviceToHost
+            ));
+
+            if (maxResidual < tolerance)
+                break;
+        }
+    }
+}
+
+
 template<int D, typename T>
 void JacobiSolver<D, T>::solve(
     Particle<D, T>* d_particles,

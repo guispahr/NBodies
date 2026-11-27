@@ -51,6 +51,14 @@ public:
         int numBlocks
     );
 
+    void solve(
+        Particle<D, T>* d_particles,
+        CudaContact<D, T>* d_contacts_,
+        std::size_t particleCount,
+        int threadsPerBlock,
+        int numBlocks
+    );
+
 private:
 
     JacobiSolverParameters& solverParameters;

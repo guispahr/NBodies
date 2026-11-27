@@ -7,6 +7,19 @@
 #include <cuda_runtime.h>
 #include <cstddef>
 
+template<typename T>
+struct UniformGridView
+{
+    const std::size_t* values;
+    const std::size_t* cellStart;
+    const std::size_t* cellEnd;
+
+    std::size_t particleCount;
+
+    T invCellSize;
+    int nx, ny, nz;
+};
+
 template<int D, typename T>
 class SortedUniformGrid
 {
@@ -36,6 +49,8 @@ public:
     const std::size_t* cellEnd() const;
     std::size_t size() const;
 
+    const UniformGridView<T> getView() const;
+
 private:
     std::size_t* d_keys_in_ = nullptr;
     std::size_t* d_keys_out_ = nullptr;
@@ -51,6 +66,9 @@ private:
     std::size_t capacity_ = 0;
     std::size_t size_ = 0;
     std::size_t offsetsBuffersSize_ = 0;
+
+    T invCellSize;
+    int nx, ny, nz;
 
     void ensureCapacity(std::size_t count);
     

@@ -66,6 +66,11 @@ void SortedUniformGrid<D, T>::build(
     }
 
     size_ = particleCount;
+    this->invCellSize = invCellSize;
+    this->nx = nx;
+    this->ny = ny;
+    this->nz = nz;
+
     allocateOffsetsBuffers(nx, ny, nz);
     
     // Compute cell IDs.
@@ -202,6 +207,12 @@ std::size_t SortedUniformGrid<D, T>::size() const
 }
 
 template<int D, typename T>
+const UniformGridView<T> SortedUniformGrid<D, T>::getView() const
+{
+    return {d_values_out_, d_cellStart_, d_cellEnd_, size_, invCellSize, nx, ny, nz};
+}
+
+template<int D, typename T>
 void SortedUniformGrid<D, T>::ensureCapacity(std::size_t count)
 {
     // Allocate new buffers first, preserving the old ones
@@ -293,7 +304,6 @@ void SortedUniformGrid<D, T>::allocateOffsetsBuffers(
     d_cellEnd_ = d_cellEnd;
     
     offsetsBuffersSize_ = cellCount;
-    // initOffsetsBuffers();
 }
 
 template<int D, typename T>
