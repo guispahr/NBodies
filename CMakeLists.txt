@@ -63,6 +63,7 @@ if(ENABLE_CUDA)
         src/simulation/cuda/cuda_physics_backend.cu
         src/simulation/cuda/sorted_uniform_grid.cu
         src/simulation/cuda/lbvh.cu
+        src/simulation/cuda/contact_generator.cu
         src/simulation/cuda/jacobi_solver.cu
         src/simulation/cuda/particle_render_kernels.cu
     )

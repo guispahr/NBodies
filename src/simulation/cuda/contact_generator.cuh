@@ -39,10 +39,11 @@ public:
     void generateContacts(
         Particle<D, T>* d_particles,
         UniformGridView<T> view,
+        float restitution,
         int threadsPerBlock
     );
 
-    const CudaContact<D, T>* contacts() const;
+    CudaContact<D, T>* contacts() const;
     std::size_t contactCount() const;
 
 private:
@@ -59,7 +60,7 @@ private:
 
     bool contactDetected = false;
 
-    void prepareBuffers();
+    // void prepareBuffers();
     void computeContactCapacity();
     void allocateContactBuffer();
     void release();
@@ -70,27 +71,14 @@ template<typename T>
 __global__ void countUniqueContacts2D(
     const Particle<2, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    T invCellSize
+    const UniformGridView<T>& view
 );
 
 template<typename T>
 __global__ void countUniqueContacts3D(
     const Particle<3, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    int nz,
-    T invCellSize
+    const UniformGridView<T>& view
 );
 
 template<typename T>
@@ -99,13 +87,7 @@ __global__ void fillContacts2D(
     CudaContact<2, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    T invCellSize,
+    const UniformGridView<T>& view,
     T restitution
 );
 
@@ -115,13 +97,6 @@ __global__ void fillContacts3D(
     CudaContact<3, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    int nz,
-    T invCellSize,
+    const UniformGridView<T>& view,
     T restitution
 );
