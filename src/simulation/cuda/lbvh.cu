@@ -28,23 +28,6 @@ namespace {
         return bits;
     }
 
-    template<int D, typename T>
-    __device__ float3 toFloat3(const Vec<D, T>& v)
-    {
-        if constexpr (D == 2)
-            return make_float3(
-                static_cast<float>(v[0]),
-                static_cast<float>(v[1]),
-                0.0f
-            );
-        else
-            return make_float3(
-                static_cast<float>(v[0]),
-                static_cast<float>(v[1]),
-                static_cast<float>(v[2])
-            );
-    }
-
     __global__ void initializeParents(Node* nodes, int numNodes)
     {
         int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -64,25 +47,6 @@ namespace {
         uint64_t a = k[i], b = k[j];
         if (a != b) return __clzll(a ^ b);
         return 64 + __clzll((uint64_t)i ^ (uint64_t)j);   // tie-break on index
-    }
-
-    __device__ bool intersects(
-        const AABB& a,
-        const AABB& b
-    )
-    {
-        return 
-            a.lo.x <= b.hi.x && a.hi.x >= b.lo.x &&
-            a.lo.y <= b.hi.y && a.hi.y >= b.lo.y &&
-            a.lo.z <= b.hi.z && a.hi.z >= b.lo.z;
-    }
-
-    __device__ bool isLeaf(
-        int idx,
-        int n
-    )
-    {
-        return idx >= n - 1;
     }
 
     void debugLBVH(
@@ -618,7 +582,7 @@ void LinearBoundingVolumeHierarchy<D, T>::buildLBVH(
     buildBinaryTree(d_particles, threadsPerBlock);
 
     // 5. Detect collisions
-    detectCollisions(d_particles, threadsPerBlock);
+    // detectCollisions(d_particles, threadsPerBlock);
 
     // debugLBVH(d_nodes_, d_flags_, particleCount);
 
@@ -630,6 +594,11 @@ void LinearBoundingVolumeHierarchy<D, T>::buildLBVH(
     //     mergeChildAABBs()
 }
 
+template<int D, typename T>
+const LBVHView<T> LinearBoundingVolumeHierarchy<D, T>::getView() const
+{
+    return {d_nodes_, d_sorted_indexes_, particleCount_, gridResolution};
+}
 
 template<int D, typename T>
 void LinearBoundingVolumeHierarchy<D, T>::prepareBuffers(
@@ -1068,10 +1037,20 @@ __global__ void traverse(
 
 }
 
+
 template class LinearBoundingVolumeHierarchy<2, float>;
 template class LinearBoundingVolumeHierarchy<2, double>;
 template class LinearBoundingVolumeHierarchy<3, float>;
 template class LinearBoundingVolumeHierarchy<3, double>;
+
+// template __device__
+// float3 toFloat3<2, float>(const Vec<2, float>&);
+// template __device__
+// float3 toFloat3<2, double>(const Vec<2, double>&);
+// template __device__
+// float3 toFloat3<3, float>(const Vec<3, float>&);
+// template __device__
+// float3 toFloat3<3, double>(const Vec<3, double>&);
 
 
 // __global__ void buildBoxes(Node* nodes, int* flags, const AABB* primBoxes,

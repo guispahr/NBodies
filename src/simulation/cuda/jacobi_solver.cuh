@@ -27,21 +27,8 @@ public:
 
     void solve(
         Particle<D, T>* d_particles,
-        const std::size_t* d_values_,
-        const std::size_t* d_cellStart_,
-        const std::size_t* d_cellEnd_,
-        std::size_t particleCount,
-        int nx,
-        int ny,
-        int nz,
-        T invCellSize,
-        int threadsPerBlock,
-        int numBlocks
-    );
-
-    void solve(
-        Particle<D, T>* d_particles,
         CudaContact<D, T>* d_contacts_,
+        std::size_t numContacts,
         std::size_t particleCount,
         int threadsPerBlock,
         int numBlocks
@@ -52,91 +39,21 @@ private:
     JacobiSolverParameters& solverParameters;
 
     Vec<D, T>* d_new_vel_ = nullptr;
-    std::size_t* d_contactCounts_ = nullptr;
-    std::size_t* d_contactOffsets_ = nullptr;
-    CudaContact<D, T>* d_contacts_ = nullptr;
     T *d_residuals_ = nullptr;
     T* d_maxResidual_ = nullptr;
 
     std::size_t size_            = 0;
-    std::size_t totalContacts_   = 0;
-    std::size_t contactCapacity_ = 0;
     std::size_t residualCapacity_ = 0;
-    bool contactDetected = false;
 
-    void* d_temp_storage_           = nullptr;
     void* d_reduceTemp_ = nullptr;
-    std::size_t temp_storage_bytes_ = 0;
     std::size_t reduceTempBytes_ = 0;
 
     int checkInterval = 2;
 
-    // void ensureCapacity(std::size_t count);
-    void computeContactCapacity();
-    void allocateContactBuffer();
-    void allocateResidualsBuffer();
+    void allocateResidualsBuffer(std::size_t numContacts);
     void release() noexcept;
 };
 
-template<typename T>
-__global__ void countUniqueContacts2D(
-    const Particle<2, T>* d_particles,
-    std::size_t* d_contactCounts_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    T invCellSize
-);
-
-template<typename T>
-__global__ void countUniqueContacts3D(
-    const Particle<3, T>* d_particles,
-    std::size_t* d_contactCounts_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    int nz,
-    T invCellSize
-);
-
-template<typename T>
-__global__ void fillContacts2D(
-    const Particle<2, T>* d_particles,
-    CudaContact<2, T>* d_contacts_,
-    std::size_t* d_contactCounts_,
-    std::size_t* d_contactOffsets_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    T invCellSize,
-    T restitution
-);
-
-template<typename T>
-__global__ void fillContacts3D(
-    const Particle<3, T>* d_particles,
-    CudaContact<3, T>* d_contacts_,
-    std::size_t* d_contactCounts_,
-    std::size_t* d_contactOffsets_,
-    const std::size_t* d_values_,
-    const std::size_t* d_cellStart_,
-    const std::size_t* d_cellEnd_,
-    std::size_t particleCount_,
-    int nx,
-    int ny,
-    int nz,
-    T invCellSize,
-    T restitution
-);
 
 template<int D, typename T>
 __global__ void accumulateImpulse(

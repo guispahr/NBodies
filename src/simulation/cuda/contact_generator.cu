@@ -19,6 +19,34 @@
 namespace {
     // constexpr float restitution = 1.0f;
     constexpr float velocityThreshold = 0.5f;
+
+    // template<int D, typename T>
+    // __device__ float3 toFloat3(const Vec<D, T>& v)
+    // {
+    //     if constexpr (D == 2)
+    //         return make_float3(
+    //             static_cast<float>(v[0]),
+    //             static_cast<float>(v[1]),
+    //             0.0f
+    //         );
+    //     else
+    //         return make_float3(
+    //             static_cast<float>(v[0]),
+    //             static_cast<float>(v[1]),
+    //             static_cast<float>(v[2])
+    //         );
+    // }
+
+    // __device__ bool intersects(
+    //     const AABB& a,
+    //     const AABB& b
+    // )
+    // {
+    //     return 
+    //         a.lo.x <= b.hi.x && a.hi.x >= b.lo.x &&
+    //         a.lo.y <= b.hi.y && a.hi.y >= b.lo.y &&
+    //         a.lo.z <= b.hi.z && a.hi.z >= b.lo.z;
+    // }
 }
 
 template<int D, typename T>
@@ -63,7 +91,6 @@ void ContactGenerator<D,T>::generateContacts(
 
         CUDA_CHECK(cudaMalloc(&d_contactCounts_, bytesContact));
         CUDA_CHECK(cudaMalloc(&d_contactOffsets_, bytesContact));
-        printf("bytesContact %llu \n", (unsigned long long) bytesContact);
 
         CUDA_CHECK(cub::DeviceScan::ExclusiveSum(
             nullptr,
@@ -129,6 +156,89 @@ void ContactGenerator<D,T>::generateContacts(
 }
 
 template<int D, typename T>
+void ContactGenerator<D,T>::generateContacts(
+    Particle<D, T>* d_particles,
+    LBVHView<T> view,
+    float restitution,
+    int threadsPerBlock
+)
+{
+    static_assert(D == 2 || D == 3);
+
+    auto particleCount = view.particleCount;
+
+    const int numBlocks = static_cast<int>(
+        (particleCount + threadsPerBlock - 1)
+        / threadsPerBlock
+    );
+
+    if (particleCount == 0)
+    {
+        release();
+        return;
+    }
+
+    if (threadsPerBlock <= 0)
+        throw std::invalid_argument("Invalid CUDA launch dimensions.");
+
+    if (particleCount != size_)
+    {
+        release();
+
+        // Reserve memory for the new velocities buffer
+        size_ = particleCount;
+        const std::size_t bytesContact = particleCount * sizeof(std::size_t);
+
+        CUDA_CHECK(cudaMalloc(&d_contactCounts_, bytesContact));
+        CUDA_CHECK(cudaMalloc(&d_contactOffsets_, bytesContact));
+
+        CUDA_CHECK(cub::DeviceScan::ExclusiveSum(
+            nullptr,
+            temp_storage_bytes_,
+            d_contactCounts_,
+            d_contactOffsets_,
+            size_
+        ));
+
+        // Allocate CUB temporary storage
+        if (temp_storage_bytes_ > 0)
+        {
+            CUDA_CHECK(cudaMalloc(&d_temp_storage_, temp_storage_bytes_));
+        }
+    }
+
+
+    //TODO
+
+    countUniqueContacts<D, T>
+        <<<numBlocks, threadsPerBlock>>>(
+        d_particles,
+        d_contactCounts_,
+        view
+    );
+
+    // Compute number of contacts
+    computeContactCapacity();
+    CUDA_CHECK(cudaDeviceSynchronize());
+
+    if (!contactDetected)
+        return;
+
+    // Fill contacts
+    fillContacts<D, T>
+    <<<numBlocks, threadsPerBlock>>>(
+        d_particles,
+        d_contacts_,
+        d_contactCounts_,
+        d_contactOffsets_,
+        view,
+        (T)restitution
+    );
+
+    CUDA_CHECK(cudaDeviceSynchronize());
+}
+
+template<int D, typename T>
 CudaContact<D, T>* ContactGenerator<D, T>::contacts() const
 {
     return d_contacts_;
@@ -160,9 +270,6 @@ void ContactGenerator<D, T>::computeContactCapacity()
     std::size_t lastOffset = 0;
     std::size_t lastCount = 0;
 
-    printf("Size  %llu \n", (unsigned long long) size_);
-    std::cout << d_contactOffsets_ << '\n';
-    std::cout << d_contactOffsets_ + (size_ - 1) << '\n';
     CUDA_CHECK(cudaMemcpy(
         &lastOffset,
         d_contactOffsets_ + (size_ - 1),
@@ -407,6 +514,73 @@ __global__ void countUniqueContacts3D(
     }
 }
 
+template<int D, typename T>
+__global__ void countUniqueContacts(
+    const Particle<D, T>* d_particles,
+    std::size_t* d_contactCounts_,
+    LBVHView<T> view
+)
+{
+    int tid = blockIdx.x * blockDim.x + threadIdx.x;
+    if (tid >= view.particleCount) return;
+
+    const auto& particle = d_particles[tid];
+    auto min = particle.position - Vec<D, T>(particle.radius);
+    auto max = particle.position + Vec<D, T>(particle.radius);
+
+    const AABB particleBox = {toFloat3(min), toFloat3(max)};
+
+    int stack[64];
+    int stackSize = 0;
+
+    stack[stackSize++] = 0; // Root
+
+    d_contactCounts_[tid] = 0;
+
+    // Find all elements that have an intersection with particle AABB
+    while (stackSize > 0)
+    {
+        int idx = stack[--stackSize];
+
+        // const Node& node = nodes[idx];
+        const auto& node = view.nodes[idx];
+
+        if (!intersects(particleBox, node.box))
+            continue;
+
+        if (isLeaf(idx, view.particleCount))
+        {
+            if (node.primId <= tid)
+                continue;
+            // Check collision
+            const auto& p = d_particles[node.primId];
+            const auto delta = p.position - particle.position;
+            const T dist2 = dot(delta, delta);
+            const T distance = sqrt(dist2);
+
+            if (distance > particle.radius + p.radius)
+                continue;
+            else
+                ++d_contactCounts_[tid];
+        }
+        else
+        {
+            stack[stackSize++] = node.left;
+            stack[stackSize++] = node.right;
+        }
+    }
+}
+
+// template<typename T>
+// __global__ void countUniqueContacts3D(
+//     const Particle<3, T>* d_particles,
+//     std::size_t* d_contactCounts_,
+//     LBVHView<T> view
+// )
+// {
+
+// }
+
 template<typename T>
 __global__ void fillContacts2D(
     const Particle<2, T>* d_particles,
@@ -601,6 +775,89 @@ __global__ void fillContacts3D(
                     ++numContactCounted;
                 }
             }
+        }
+    }
+}
+
+template<int D, typename T>
+__global__ void fillContacts(
+    const Particle<D, T>* d_particles,
+    CudaContact<D, T>* d_contacts_,
+    std::size_t* d_contactCounts_,
+    std::size_t* d_contactOffsets_,
+    LBVHView<T> view,
+    T restitution
+)
+{
+    int tid = blockIdx.x * blockDim.x + threadIdx.x;
+    if (tid >= view.particleCount) return;
+
+    const auto& particle = d_particles[tid];
+    auto min = particle.position - Vec<D, T>(particle.radius);
+    auto max = particle.position + Vec<D, T>(particle.radius);
+
+    const AABB particleBox = {toFloat3(min), toFloat3(max)};
+
+    int stack[64];
+    int stackSize = 0;
+
+    stack[stackSize++] = 0; // Root
+
+    std::size_t numContactCounted = 0;
+
+    // Find all elements that have an intersection with particle AABB
+    while (stackSize > 0)
+    {
+        int idx = stack[--stackSize];
+
+        // const Node& node = nodes[idx];
+        const auto& node = view.nodes[idx];
+
+        if (!intersects(particleBox, node.box))
+            continue;
+
+        if (isLeaf(idx, view.particleCount))
+        {
+            if (node.primId <= tid)
+                continue;
+            // Check collision
+            const auto& p = d_particles[node.primId];
+            const auto delta = p.position - particle.position;
+            const T dist2 = dot(delta, delta);
+            const T distance = sqrt(dist2);
+
+            if (distance > particle.radius + p.radius)
+                continue;
+            Vec<D, T> normal(T(0));
+            if (dist2 > T(1e-12))
+                normal = delta/distance;
+            else
+                normal[0] = T(1);
+
+            auto deltaV = p.velocity - particle.velocity;
+            auto vn = dot(deltaV, normal);
+            auto targetNormalVelocity =
+                vn < -(T)velocityThreshold
+                    ? -restitution * vn
+                    : T(0);
+            
+            CudaContact<D, T> contact = {
+                tid, 
+                node.primId, 
+                normal, 
+                (T)0, 
+                T(0),
+                targetNormalVelocity
+            };
+            auto contactIdx = d_contactOffsets_[tid] + numContactCounted;
+            d_contacts_[contactIdx] = contact;
+
+            ++numContactCounted;
+        }
+        else
+        {
+            stack[stackSize++] = node.left;
+            stack[stackSize++] = node.right;
         }
     }
 }

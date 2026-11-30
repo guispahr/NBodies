@@ -519,19 +519,30 @@ void CudaPhysicsBackend<D, T>::step2D(
         numBlocks
     );
 
-    // CUDA_CHECK(cudaDeviceSynchronize());
+    std::vector<int> upperBounds = {bounds.x, bounds.y};
+    lbvh->buildLBVH(d_particles_, upperBounds, particleCount_, threadsPerBlock);
+
+    CUDA_CHECK(cudaDeviceSynchronize());
     // cudaDeviceSynchronize();
 
     contactGenerator->generateContacts(
         d_particles_,
-        sortedUniformGrid->getView(),
+        lbvh->getView(),
         parameters.jacobiParameters.restitution,
         threadsPerBlock
     );
 
+    // contactGenerator->generateContacts(
+    //     d_particles_,
+    //     sortedUniformGrid->getView(),
+    //     parameters.jacobiParameters.restitution,
+    //     threadsPerBlock
+    // );
+
     jacobiSolver->solve(
         d_particles_,
         contactGenerator->contacts(),
+        contactGenerator->contactCount(),
         particleCount_,
         threadsPerBlock,
         numBlocks
@@ -639,7 +650,8 @@ void CudaPhysicsBackend<D, T>::step3D(
     int nx = (int)ceil(bounds.x * invCellSize);
     int ny = (int)ceil(bounds.y * invCellSize);
     int nz = (int)ceil(bounds.z * invCellSize);
-    
+
+
     sortedUniformGrid->build(
         d_particles_,
         particleCount_,
@@ -651,26 +663,35 @@ void CudaPhysicsBackend<D, T>::step3D(
         numBlocks
     );
 
-    // CUDA_CHECK(cudaDeviceSynchronize());
-    // cudaDeviceSynchronize();
-
-    auto d_values = sortedUniformGrid->values();
-    auto d_cellStart = sortedUniformGrid->cellStart();
-    auto d_cellEnd = sortedUniformGrid->cellEnd();
+    contactGenerator->generateContacts(
+        d_particles_,
+        sortedUniformGrid->getView(),
+        parameters.jacobiParameters.restitution,
+        threadsPerBlock
+    );
 
     jacobiSolver->solve(
         d_particles_,
-        d_values,
-        d_cellStart,
-        d_cellEnd,
+        contactGenerator->contacts(),
+        contactGenerator->contactCount(),
         particleCount_,
-        nx, 
-        ny,
-        nz,
-        invCellSize,
         threadsPerBlock,
         numBlocks
     );
+
+    // jacobiSolver->solve(
+    //     d_particles_,
+    //     d_values,
+    //     d_cellStart,
+    //     d_cellEnd,
+    //     particleCount_,
+    //     nx, 
+    //     ny,
+    //     nz,
+    //     invCellSize,
+    //     threadsPerBlock,
+    //     numBlocks
+    // );
 
     // CUDA_CHECK(cudaDeviceSynchronize());
 

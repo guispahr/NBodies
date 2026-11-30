@@ -33,6 +33,13 @@ public:
         int threadsPerBlock
     );
 
+    void generateContacts(
+        Particle<D, T>* d_particles,
+        LBVHView<T> view,
+        float restitution,
+        int threadsPerBlock
+    );
+
     CudaContact<D, T>* contacts() const;
     std::size_t contactCount() const;
 
@@ -71,6 +78,13 @@ __global__ void countUniqueContacts3D(
     UniformGridView<T> view
 );
 
+template<int D, typename T>
+__global__ void countUniqueContacts(
+    const Particle<D, T>* d_particles,
+    std::size_t* d_contactCounts_,
+    LBVHView<T> view
+);
+
 template<typename T>
 __global__ void fillContacts2D(
     const Particle<2, T>* d_particles,
@@ -88,5 +102,16 @@ __global__ void fillContacts3D(
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
     UniformGridView<T> view,
+    T restitution
+);
+
+
+template<int D, typename T>
+__global__ void fillContacts(
+    const Particle<D, T>* d_particles,
+    CudaContact<D, T>* d_contacts_,
+    std::size_t* d_contactCounts_,
+    std::size_t* d_contactOffsets_,
+    LBVHView<T> view,
     T restitution
 );
