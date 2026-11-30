@@ -623,12 +623,12 @@ void LinearBoundingVolumeHierarchy<D, T>::prepareBuffers(
     cudaMalloc(&d_sorted_indexes_, bytesCodes);
 
     std::vector<std::size_t> indx(particleCount);
-    std::iota(indx.begin(), indx.end(), 1);
+    std::iota(indx.begin(), indx.end(), 0);
 
     cudaMemcpy(
         d_indexes_, 
         indx.data(), 
-        particleCount * sizeof(float), 
+        bytesIndx, 
         cudaMemcpyHostToDevice
     );
 
@@ -637,7 +637,7 @@ void LinearBoundingVolumeHierarchy<D, T>::prepareBuffers(
         nullptr, temp_storage_bytes_,
         d_morton_codes_, d_sorted_morton_codes_,
         d_indexes_, d_sorted_indexes_,
-        particleCount_
+        particleCount
     );
     
     if (temp_storage_bytes_ > 0)
@@ -802,7 +802,7 @@ void LinearBoundingVolumeHierarchy<D, T>::detectCollisions(
 
     cudaDeviceSynchronize();
 
-    printf("Finished detection \n");
+    // printf("Finished detection \n");
 }
 
 template<int D, typename T>
@@ -1033,8 +1033,13 @@ __global__ void traverse(
             stack[stackSize++] = node.left;
             stack[stackSize++] = node.right;
         }
-    }
 
+        if (stackSize + 2 > 64)
+        {
+            printf("Stack overflow for particle %d\n", tid);
+            return;
+        }
+    }
 }
 
 

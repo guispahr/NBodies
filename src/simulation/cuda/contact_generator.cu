@@ -207,9 +207,6 @@ void ContactGenerator<D,T>::generateContacts(
         }
     }
 
-
-    //TODO
-
     countUniqueContacts<D, T>
         <<<numBlocks, threadsPerBlock>>>(
         d_particles,
@@ -562,6 +559,8 @@ __global__ void countUniqueContacts(
                 continue;
             else
                 ++d_contactCounts_[tid];
+
+            // printf("Collision: %llu and %llu \n", (unsigned long long)tid, (unsigned long long)node.primId);
         }
         else
         {
@@ -858,6 +857,12 @@ __global__ void fillContacts(
         {
             stack[stackSize++] = node.left;
             stack[stackSize++] = node.right;
+        }
+
+        if (stackSize + 2 > 64)
+        {
+            printf("LBVH traversal stack overflow for particle %d\n", tid);
+            return;
         }
     }
 }

@@ -369,6 +369,66 @@ namespace EnergyCalculations {
     }
 }
 
+namespace Debug {
+
+    template<int D, typename T>
+    __global__ void countCollisionsKernel(
+        const Particle<D, T>* particles,
+        int n,
+        unsigned long long* total
+    )
+    {
+        int i = blockIdx.x * blockDim.x + threadIdx.x;
+        if (i >= n) return;
+
+        const auto& pi = particles[i];
+        unsigned long long local = 0;
+
+        for (int j = i + 1; j < n; ++j)
+        {
+            const auto& pj = particles[j];
+            const auto diff = pj.position - pi.position;
+            const T dist2 = dot(diff, diff);
+            const T rSum  = pi.radius + pj.radius;
+
+            if (dist2 <= rSum * rSum)
+                ++local;
+        }
+
+        if (local > 0)
+            atomicAdd(total, local);
+    }
+
+    template<int D, typename T>
+    unsigned long long countCollisionsBruteForce(
+        const Particle<D, T>* d_particles,
+        std::size_t particleCount
+    )
+    {
+        unsigned long long* d_total;
+        cudaMalloc(&d_total, sizeof(unsigned long long));
+        cudaMemset(d_total, 0, sizeof(unsigned long long));
+
+        const int threads = 256;
+        const int blocks  = (static_cast<int>(particleCount) + threads - 1) / threads;
+
+        countCollisionsKernel<D, T><<<blocks, threads>>>(
+            d_particles, static_cast<int>(particleCount), d_total);
+
+        cudaError_t err = cudaDeviceSynchronize();
+        if (err != cudaSuccess)
+            printf("[brute force] CUDA error: %s\n", cudaGetErrorString(err));
+
+        unsigned long long h_total = 0;
+        cudaMemcpy(&h_total, d_total, sizeof(h_total), cudaMemcpyDeviceToHost);
+        cudaFree(d_total);
+
+        return h_total;
+    }
+
+
+}
+
 template<int D, typename T>
 CudaPhysicsBackend<D, T>::CudaPhysicsBackend(CudaBackendParameters& parameters)
     : parameters(parameters),
@@ -539,6 +599,10 @@ void CudaPhysicsBackend<D, T>::step2D(
     //     threadsPerBlock
     // );
 
+    auto bf = Debug::countCollisionsBruteForce<D, T>(d_particles_, particleCount_);
+    // printf("Brute-force collisions: %llu\n", bf);
+    if (bf =! contactGenerator->contactCount())
+        printf("Brute-force collisions: %llu ; LBVH : %llu \n", bf, (unsigned long long)contactGenerator->contactCount());
     jacobiSolver->solve(
         d_particles_,
         contactGenerator->contacts(),
