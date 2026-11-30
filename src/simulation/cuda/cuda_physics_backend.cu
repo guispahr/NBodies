@@ -3,6 +3,7 @@
 #include "vec.h"
 #include "sorted_uniform_grid.cuh"
 #include "lbvh.cuh"
+#include "contact_generator.cuh"
 #include "jacobi_solver.cuh"
 #include "cuda_backend_parameters.h"
 
@@ -373,6 +374,7 @@ CudaPhysicsBackend<D, T>::CudaPhysicsBackend(CudaBackendParameters& parameters)
     : parameters(parameters),
       sortedUniformGrid(
             std::make_unique<SortedUniformGrid<D, T>>()),
+      contactGenerator(std::make_unique<ContactGenerator<D, T>>()),
       jacobiSolver(
             std::make_unique<JacobiSolver<D, T>>(parameters.jacobiParameters)),
       lbvh(std::make_unique<LinearBoundingVolumeHierarchy<D, T>>())
@@ -520,23 +522,38 @@ void CudaPhysicsBackend<D, T>::step2D(
     // CUDA_CHECK(cudaDeviceSynchronize());
     // cudaDeviceSynchronize();
 
-    auto d_values = sortedUniformGrid->values();
-    auto d_cellStart = sortedUniformGrid->cellStart();
-    auto d_cellEnd = sortedUniformGrid->cellEnd();
+    contactGenerator->generateContacts(
+        d_particles_,
+        sortedUniformGrid->getView(),
+        parameters.jacobiParameters.restitution,
+        threadsPerBlock
+    );
 
     jacobiSolver->solve(
         d_particles_,
-        d_values,
-        d_cellStart,
-        d_cellEnd,
+        contactGenerator->contacts(),
         particleCount_,
-        nx, 
-        ny,
-        nz,
-        invCellSize,
         threadsPerBlock,
         numBlocks
     );
+
+    // auto d_values = sortedUniformGrid->values();
+    // auto d_cellStart = sortedUniformGrid->cellStart();
+    // auto d_cellEnd = sortedUniformGrid->cellEnd();
+
+    // jacobiSolver->solve(
+    //     d_particles_,
+    //     d_values,
+    //     d_cellStart,
+    //     d_cellEnd,
+    //     particleCount_,
+    //     nx, 
+    //     ny,
+    //     nz,
+    //     invCellSize,
+    //     threadsPerBlock,
+    //     numBlocks
+    // );
 
     // std::vector<int> upperBounds = {bounds.x, bounds.y};
     // lbvh->buildLBVH(d_particles_, upperBounds, particleCount_, threadsPerBlock);

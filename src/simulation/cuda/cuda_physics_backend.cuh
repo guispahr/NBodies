@@ -20,6 +20,9 @@ template<int D, typename T>
 class LinearBoundingVolumeHierarchy;
 
 template<int D, typename T>
+class ContactGenerator;
+
+template<int D, typename T>
 class JacobiSolver;
 
 template<int D, typename T>
@@ -54,6 +57,7 @@ private:
  
     CudaBackendParameters& parameters;
     std::unique_ptr<SortedUniformGrid<D, T>> sortedUniformGrid;
+    std::unique_ptr<ContactGenerator<D, T>> contactGenerator;
     std::unique_ptr<JacobiSolver<D, T>> jacobiSolver;
 
     std::unique_ptr<LinearBoundingVolumeHierarchy<D, T>> lbvh;

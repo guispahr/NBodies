@@ -3,23 +3,11 @@
 #include "physics_backend.h"
 #include "particle.h"
 #include "vec.h"
+#include "cuda_contact.h"
 
 #include <cuda_runtime.h>
 #include <vector>
 #include <cstddef>
-
-template<int D, typename T>
-struct CudaContact
-{
-    std::size_t a;
-    std::size_t b;
-
-    Vec<D, T> normal;
-
-    T accumulatedImpulse = T(0);
-    T deltaImpulse = T(0);
-    T targetNormalVelocity = T(0);
-};
 
 struct JacobiSolverParameters;
 

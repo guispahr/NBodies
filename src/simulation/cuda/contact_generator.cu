@@ -3,11 +3,22 @@
 #include <stdexcept>
 #include <cub/device/device_scan.cuh>
 
+#define CUDA_CHECK(call)                                              \
+    do {                                                              \
+        cudaError_t err = (call);                                     \
+        if (err != cudaSuccess) {                                     \
+            std::cerr << "CUDA ERROR in function " << __func__       \
+                      << " at " << __FILE__ << ":" << __LINE__       \
+                      << "\n  Call: " << #call                        \
+                      << "\n  Message: " << cudaGetErrorString(err)   \
+                      << std::endl;                                   \
+            throw std::runtime_error(cudaGetErrorString(err));        \
+        }                                                             \
+    } while (0)
+
 namespace {
     // constexpr float restitution = 1.0f;
     constexpr float velocityThreshold = 0.5f;
-    constexpr float tolerance = 1e-3f;
-    constexpr float jacobiRelaxation = 0.5;
 }
 
 template<int D, typename T>
@@ -52,18 +63,24 @@ void ContactGenerator<D,T>::generateContacts(
 
         CUDA_CHECK(cudaMalloc(&d_contactCounts_, bytesContact));
         CUDA_CHECK(cudaMalloc(&d_contactOffsets_, bytesContact));
+        printf("bytesContact %llu \n", (unsigned long long) bytesContact);
 
-        CUDA_CHECK(
-            cub::DeviceScan::ExclusiveSum(
-                d_temp_storage_, 
-                temp_storage_bytes_,
-                d_contactCounts_, 
-                d_contactOffsets_, 
-                size_
-            )
-        );
+        CUDA_CHECK(cub::DeviceScan::ExclusiveSum(
+            nullptr,
+            temp_storage_bytes_,
+            d_contactCounts_,
+            d_contactOffsets_,
+            size_
+        ));
+
+        // Allocate CUB temporary storage
+        if (temp_storage_bytes_ > 0)
+        {
+            CUDA_CHECK(cudaMalloc(&d_temp_storage_, temp_storage_bytes_));
+        }
     }
 
+    CUDA_CHECK(cudaDeviceSynchronize());
     if constexpr (D==2)
         countUniqueContacts2D<T>
             <<<numBlocks, threadsPerBlock>>>(
@@ -81,6 +98,7 @@ void ContactGenerator<D,T>::generateContacts(
 
     // Compute number of contacts
     computeContactCapacity();
+    CUDA_CHECK(cudaDeviceSynchronize());
 
     if (!contactDetected)
         return;
@@ -106,6 +124,8 @@ void ContactGenerator<D,T>::generateContacts(
             view,
             (T)restitution
         );
+
+    CUDA_CHECK(cudaDeviceSynchronize());
 }
 
 template<int D, typename T>
@@ -124,6 +144,7 @@ std::size_t ContactGenerator<D, T>::contactCount() const
 template<int D, typename T>
 void ContactGenerator<D, T>::computeContactCapacity()
 {
+    CUDA_CHECK(cudaDeviceSynchronize());
     // Run exclusive prefix sum
     CUDA_CHECK(
         cub::DeviceScan::ExclusiveSum(
@@ -139,6 +160,9 @@ void ContactGenerator<D, T>::computeContactCapacity()
     std::size_t lastOffset = 0;
     std::size_t lastCount = 0;
 
+    printf("Size  %llu \n", (unsigned long long) size_);
+    std::cout << d_contactOffsets_ << '\n';
+    std::cout << d_contactOffsets_ + (size_ - 1) << '\n';
     CUDA_CHECK(cudaMemcpy(
         &lastOffset,
         d_contactOffsets_ + (size_ - 1),
@@ -241,7 +265,7 @@ template<typename T>
 __global__ void countUniqueContacts2D(
     const Particle<2, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const UniformGridView<T>& view
+    UniformGridView<T> view
 )
 {
     const std::size_t i =
@@ -274,6 +298,17 @@ __global__ void countUniqueContacts2D(
                 continue;
 
             std::size_t cellID = y * static_cast<std::size_t>(view.nx) + x;
+
+
+            // const std::size_t cellCount =
+            //     static_cast<std::size_t>(view.nx) * view.ny;
+            // if (cellID >= cellCount)
+            // {
+            //     printf("problems \n");
+            //     return; // Temporary diagnostic
+            // }
+                
+
             std::size_t startCell = view.cellStart[cellID];
             std::size_t endCell = view.cellEnd[cellID];
 
@@ -305,7 +340,7 @@ template<typename T>
 __global__ void countUniqueContacts3D(
     const Particle<3, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const UniformGridView<T>& view
+    UniformGridView<T> view
 )
 {
     const std::size_t i =
@@ -378,7 +413,7 @@ __global__ void fillContacts2D(
     CudaContact<2, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const UniformGridView<T>& view,
+    UniformGridView<T> view,
     T restitution
 )
 {
@@ -476,7 +511,7 @@ __global__ void fillContacts3D(
     CudaContact<3, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const UniformGridView<T>& view,
+    UniformGridView<T> view,
     T restitution
 )
 {
@@ -569,3 +604,9 @@ __global__ void fillContacts3D(
         }
     }
 }
+
+
+template class ContactGenerator<2, float>;
+template class ContactGenerator<2, double>;
+template class ContactGenerator<3, float>;
+template class ContactGenerator<3, double>;

@@ -3,6 +3,7 @@
 // #include "physics_backend.h"
 #include "particle.h"
 #include "vec.h"
+#include "cuda_contact.h"
 #include "sorted_uniform_grid.cuh"
 #include "lbvh.cuh"
 
@@ -10,18 +11,7 @@
 // #include <vector>
 // #include <cstddef>
 
-template<int D, typename T>
-struct CudaContact
-{
-    std::size_t a;
-    std::size_t b;
 
-    Vec<D, T> normal;
-
-    T accumulatedImpulse = T(0);
-    T deltaImpulse = T(0);
-    T targetNormalVelocity = T(0);
-};
 
 template<int D, typename T>
 class ContactGenerator
@@ -71,14 +61,14 @@ template<typename T>
 __global__ void countUniqueContacts2D(
     const Particle<2, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const UniformGridView<T>& view
+    UniformGridView<T> view
 );
 
 template<typename T>
 __global__ void countUniqueContacts3D(
     const Particle<3, T>* d_particles,
     std::size_t* d_contactCounts_,
-    const UniformGridView<T>& view
+    UniformGridView<T> view
 );
 
 template<typename T>
@@ -87,7 +77,7 @@ __global__ void fillContacts2D(
     CudaContact<2, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const UniformGridView<T>& view,
+    UniformGridView<T> view,
     T restitution
 );
 
@@ -97,6 +87,6 @@ __global__ void fillContacts3D(
     CudaContact<3, T>* d_contacts_,
     std::size_t* d_contactCounts_,
     std::size_t* d_contactOffsets_,
-    const UniformGridView<T>& view,
+    UniformGridView<T> view,
     T restitution
 );
