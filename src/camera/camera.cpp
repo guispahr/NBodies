@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include <camera.hpp>
-#include <window_config.hpp>
+#include "camera/Camera.hpp"
+#include "window/WindowConfig.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 
 
