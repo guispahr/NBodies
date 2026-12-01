@@ -1,7 +1,6 @@
-#ifndef CAMERA_H
-#define CAMERA_H
+#pragma once
 
-#include <camera_config.hpp>
+#include "camera/CameraConfig.hpp"
 #include <glm/glm.hpp>
 
 // Defines several possible options for camera movement. Used as abstraction to stay away from window-system specific input methods
@@ -67,5 +66,3 @@ private:
     // calculates the front vector from the Camera's (updated) Euler Angles
     void updateCameraVectors();
 };
-  
-#endif

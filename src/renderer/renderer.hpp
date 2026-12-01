@@ -1,14 +1,13 @@
-#ifndef RENDERER_H
-#define RENDERER_H
+#pragma once
 
-#include "shader.hpp"
-#include "rectangle_mesh.hpp"
-#include "cuboid_mesh.hpp"
-#include "particle_buffer.cuh"
-#include "ISimulation.h"
-#include "render_particle.h"
-#include "camera.hpp"
-#include "simulation_parameters.h"
+#include "graphics/Shader.hpp"
+#include "graphics/mesh/RectangleMesh.hpp"
+#include "graphics/mesh/CuboidMesh.hpp"
+#include "graphics/buffer/ParticleBuffer.cuh"
+#include "simulation/ISimulation.h"
+#include "renderer/RenderParticle.h"
+#include "camera/Camera.hpp"
+#include "simulation/SimulationParameters.h"
 
 #include <memory>
 #include <vector>
@@ -39,5 +38,3 @@ private:
 
     std::vector<RenderParticle> renderParticles;
 };
-  
-#endif

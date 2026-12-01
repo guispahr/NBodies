@@ -1,15 +1,15 @@
 #ifndef SIMULATION_HPP
 #define SIMULATION_HPP
 
-#include "particle.h"
-#include "particle_storage.h"
-#include "physics_backend.h"
-#include "ISimulation.h"
-#include "render_particle.h"
+#include "simulation/Particle.h"
+#include "simulation/storage/ParticleStorage.h"
+#include "simulation/backend/PhysicsBackend.h"
+#include "simulation/ISimulation.h"
+#include "renderer/RenderParticle.h"
 
-#include "simulation_parameters.h"
-#include "cpu/cpu_backend_parameters.h"
-#include "cuda/cuda_backend_parameters.h"
+#include "simulation/SimulationParameters.h"
+#include "simulation/backend/cpu/CPUBackendParameters.h"
+#include "simulation/backend/cuda/CUDABackendParameters.h"
 
 #include <vector>
 #include <memory>

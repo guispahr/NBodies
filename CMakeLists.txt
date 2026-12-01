@@ -20,30 +20,32 @@ option(ENABLE_CUDA "Build the CUDA backend" ON)
 add_executable(NBodies
     src/main.cpp
 
-    src/application/application.cpp
+    src/application/App.cpp
 
-    src/window/window.cpp
+    src/camera/Camera.cpp
 
-    src/gui/gui.cpp
+    src/graphics/mesh/RectangleMesh.cpp
+    src/graphics/mesh/CuboidMesh.cpp
+    src/graphics/Shader.cpp
 
-    src/simulation/simulation.cpp
-    src/simulation/initial_conditions.cpp
-    src/simulation/simulation_factory.cpp
-    src/simulation/storage_factory.cpp 
-    src/simulation/backend_factory.cpp
-    src/simulation/cpu/cpu_physics_backend.cpp
-    src/simulation/cpu/spatial_hash.cpp
-    src/simulation/cpu/quadtree.cpp 
-    # src/simulation/cpu/storage_factory.cpp 
-
-    src/camera/camera.cpp
+    src/gui/Gui.cpp
     
-    src/renderer/renderer.cpp
+    src/renderer/Renderer.cpp
 
-    src/graphics/rectangle_mesh.cpp
-    src/graphics/cuboid_mesh.cpp
-    src/graphics/shader.cpp
-    src/graphics/particle_buffer.cu
+    src/simulation/InitialConditions.cpp
+    src/simulation/Simulation.cpp
+    src/simulation/SimulationFactory.cpp
+    
+
+    src/simulation/backend/BackendFactory.cpp
+    src/simulation/backend/cpu/CPUBackend.cpp
+
+    src/simulation/spatial/cpu/SpatialHashing.cpp
+    src/simulation/spatial/cpu/Quadtree.cpp 
+
+    src/simulation/storage/StorageFactory.cpp 
+
+    src/window/Window.cpp
 
     third_party/glad/gl.c
     third_party/imgui/imgui.cpp
@@ -60,12 +62,17 @@ if(ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
 
     target_sources(NBodies PRIVATE
-        src/simulation/cuda/cuda_physics_backend.cu
-        src/simulation/cuda/sorted_uniform_grid.cu
-        src/simulation/cuda/lbvh.cu
-        src/simulation/cuda/contact_generator.cu
-        src/simulation/cuda/jacobi_solver.cu
-        src/simulation/cuda/particle_render_kernels.cu
+        src/graphics/buffer/ParticleBuffer.cu
+
+        src/simulation/backend/cuda/CUDABackend.cu
+
+        src/simulation/spatial/cuda/SortedUniformGrid.cu
+        src/simulation/spatial/cuda/LBVH.cu
+
+        src/simulation/physics/cuda/ContactGenerator.cu
+        src/simulation/physics/cuda/JacobiSolver.cu
+
+        src/simulation/storage/cuda/ParticleRenderKernels.cu
     )
 
     set_target_properties(NBodies PROPERTIES
@@ -79,19 +86,20 @@ if(ENABLE_CUDA)
 endif()
 
 target_include_directories(NBodies PRIVATE
-    src/application
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    # src/application
 
-    src/window
+    # src/window
 
-    src/gui
+    # src/gui
 
-    src/simulation
+    # src/simulation
 
-    src/graphics
+    # src/graphics
 
-    src/camera
+    # src/camera
 
-    src/renderer
+    # src/renderer
     
     third_party
     third_party/glad/include

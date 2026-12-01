@@ -1,9 +1,9 @@
 #include "gui.hpp"
-#include "window.hpp"
-#include "flags.hpp"
-#include "simulation_parameters.h"
-#include "cpu/cpu_backend_parameters.h"
-#include "cuda/cuda_backend_parameters.h"
+#include "window/Window.hpp"
+#include "application/Flags.hpp"
+#include "simulation/SimulationParameters.h"
+#include "simulation/backend/cpu/CPUBackendParameters.h"//"cpu/cpu_backend_parameters.h"
+#include "simulation/backend/cuda/CUDABackendParameters.h"
 
 #include <imgui.h>
 #include <imgui_impl_opengl3.h>

@@ -1,12 +1,12 @@
-#include "simulation.hpp"
+#include "simulation/Simulation.hpp"
 // #include "cpu/cpu_physics_backend.h"
-#include "initial_conditions.h"
-#include "storage_factory.h"
-#include "cpu/cpu_particle_storage.h"
-#include "cuda/cuda_particle_storage.cuh"
-#include "cuda/particle_render_kernels.cuh"
-#include "backend_factory.h"
-#include "particle_storage.h"
+#include "simulation/InitialConditions.h"
+#include "simulation/storage/StorageFactory.h"
+#include "simulation/storage/cpu/CPUParticleStorage.h"
+#include "simulation/storage/cuda/CUDAParticleStorage.cuh"
+#include "simulation/storage/cuda/ParticleRenderKernels.cuh"
+#include "simulation/backend/BackendFactory.h"
+#include "simulation/storage/ParticleStorage.h"
 
 #include <cstddef>
 #include <iostream>

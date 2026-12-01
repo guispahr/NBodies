@@ -1,5 +1,4 @@
-#ifndef GUI_HPP
-#define GUI_HPP
+#pragma once
 
 class Window;
 struct SimulationParameters;
@@ -36,5 +35,3 @@ private:
     void computeTypeButtons(SimulationParameters& p);
     // void typeInitButton(Flags& flags);
 };
-
-#endif

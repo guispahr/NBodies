@@ -1,5 +1,4 @@
-#ifndef SHADER_H
-#define SHADER_H
+#pragma once
 
 #include <string>
 #include <glm/glm.hpp>
@@ -38,5 +37,3 @@ private:
     // the program ID
     unsigned int ID;
 };
-  
-#endif

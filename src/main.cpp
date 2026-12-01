@@ -1,4 +1,4 @@
-#include "application.hpp"
+#include "application/App.hpp"
 
 int main()
 {

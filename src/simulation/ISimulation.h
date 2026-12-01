@@ -1,10 +1,10 @@
 // ISimulation.h
 #pragma once
 
-#include "simulation_parameters.h"
-#include "render_particle.h"
-#include "cpu/cpu_backend_parameters.h"
-#include "cuda/cuda_backend_parameters.h"
+#include "simulation/SimulationParameters.h"
+#include "renderer/RenderParticle.h"
+#include "simulation/backend/cpu/CPUBackendParameters.h"
+#include "simulation/backend/cuda/CUDABackendParameters.h"
 
 #include <vector>
 #include <utility>

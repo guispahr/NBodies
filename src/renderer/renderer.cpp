@@ -1,6 +1,6 @@
-#include <renderer.hpp>
-#include <iostream>
+#include "renderer/Renderer.hpp"
 
+#include <iostream>
 #include <algorithm>
 #include <glad/gl.h>
 #include <glm/glm.hpp>

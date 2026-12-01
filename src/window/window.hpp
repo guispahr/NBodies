@@ -1,5 +1,4 @@
-#ifndef GRAPHICS_H
-#define GRAPHICS_H
+#pragma once
 
 #include <utility>
 
@@ -51,5 +50,3 @@ private:
     struct Impl; // Instance of a structure
     Impl* impl; // pointer to Impl which is a structure
 };
-
-#endif

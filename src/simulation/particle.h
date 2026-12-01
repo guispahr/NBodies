@@ -1,7 +1,6 @@
-#ifndef PARTICLE_H
-#define PARTICLE_H
+#pragma once
 
-#include "vec.h"
+#include "simulation/Vec.h"
 
 template<int D, typename T>
 struct Particle {
@@ -26,4 +25,3 @@ template struct Particle<3, double>;
 // using Particle3f = Particle<3, float>;
 // using Particle3d = Particle<3, double>;
 
-#endif
