@@ -35,9 +35,6 @@ Simulation<D, T>::Simulation(
     
 
     initialize();
-
-    // if (parameters.computeType == ComputeType::CUDA)
-    //     backend.
 }
 
 template<int D, typename T>
@@ -135,9 +132,6 @@ bool Simulation<D, T>::isCuda() const
 template<int D, typename T>
 void Simulation<D, T>::setBackend()
 {
-    // auto backendPointer = 
-    //     makePhysicsBackend<D, T>(simParameters.computeType);
-
     auto backendPointer = 
         makePhysicsBackend<D, T>(
             simParameters.computeType, 
@@ -146,7 +140,6 @@ void Simulation<D, T>::setBackend()
         );
 
     backend = std::move(backendPointer);
-    // backend->init(particles);
 }
 
 template<int D, typename T>
@@ -195,9 +188,6 @@ void Simulation<D, T>::writeRenderDataToGPU(
 
     const std::size_t count = storage->size();
 
-    // constexpr int threads = 256;
-    // const int blocks = (count + threads - 1) / threads;
-
     launchConvertParticlesToRenderData(
         deviceParticles,
         deviceOutput,
@@ -209,22 +199,3 @@ template class Simulation<2, float>;
 template class Simulation<2, double>;
 template class Simulation<3, float>;
 template class Simulation<3, double>;
-
-
-// template<int D, typename T>
-// void Simulation<D, T>::setComputeType(const SimulationParameters& p)
-// {
-//     switch (p.computeType)
-//     {
-//         case ComputeType::CPU:
-//             backend =
-//                 std::make_unique<CpuPhysicsBackend<D, T>>();
-//             break;
-
-//         case ComputeType::CUDA:
-//             // Add the CUDA backend when it is implemented.
-//             throw std::runtime_error(
-//                 "CUDA backend is not implemented"
-//             );
-//     }
-// }

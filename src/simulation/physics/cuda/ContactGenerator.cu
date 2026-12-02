@@ -17,36 +17,7 @@
     } while (0)
 
 namespace {
-    // constexpr float restitution = 1.0f;
     constexpr float velocityThreshold = 0.5f;
-
-    // template<int D, typename T>
-    // __device__ float3 toFloat3(const Vec<D, T>& v)
-    // {
-    //     if constexpr (D == 2)
-    //         return make_float3(
-    //             static_cast<float>(v[0]),
-    //             static_cast<float>(v[1]),
-    //             0.0f
-    //         );
-    //     else
-    //         return make_float3(
-    //             static_cast<float>(v[0]),
-    //             static_cast<float>(v[1]),
-    //             static_cast<float>(v[2])
-    //         );
-    // }
-
-    // __device__ bool intersects(
-    //     const AABB& a,
-    //     const AABB& b
-    // )
-    // {
-    //     return 
-    //         a.lo.x <= b.hi.x && a.hi.x >= b.lo.x &&
-    //         a.lo.y <= b.hi.y && a.hi.y >= b.lo.y &&
-    //         a.lo.z <= b.hi.z && a.hi.z >= b.lo.z;
-    // }
 }
 
 template<int D, typename T>
@@ -456,17 +427,7 @@ __global__ void countUniqueContacts2D(
             )
                 continue;
 
-            std::size_t cellID = y * static_cast<std::size_t>(view.nx) + x;
-
-
-            // const std::size_t cellCount =
-            //     static_cast<std::size_t>(view.nx) * view.ny;
-            // if (cellID >= cellCount)
-            // {
-            //     printf("problems \n");
-            //     return; // Temporary diagnostic
-            // }
-                
+            std::size_t cellID = y * static_cast<std::size_t>(view.nx) + x;                
 
             std::size_t startCell = view.cellStart[cellID];
             std::size_t endCell = view.cellEnd[cellID];

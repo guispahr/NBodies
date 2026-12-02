@@ -11,15 +11,6 @@
 #include <array>
 #include <memory>
 
-// struct SimulationBounds
-// {
-//     // int min[3] = {};
-//     // int max[3] = {};
-//     int x = 0;
-//     int y = 0;
-//     int z = 0;
-// };
-
 enum EQuadrant
 {
     NW = 0,
@@ -67,18 +58,6 @@ struct QuadTreeNode {
         const std::vector<Particle<2, T>>& particles
     );
 };
-
-// void insert(QuadTreeNode& node,
-//     const std::vector<Particle>& particles,
-//     std::size_t particleIndex,
-//     int depth
-// );
-// template<typename T>
-// struct Quadtree
-// {
-//     SimulationBounds bounds;
-//     std::array<std::unique_ptr<QuadTreeNode>, 4> children;
-// };
 
 template<typename T>
 QuadTreeNode<T> buildTree(

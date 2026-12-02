@@ -185,36 +185,6 @@ void SortedUniformGrid<D, T>::build(
         d_values_in_, d_values_out_,
         particleCount));
 
-    CUDA_CHECK(cudaGetLastError());
-    CUDA_CHECK(cudaDeviceSynchronize());
-
-    // // Debug
-
-    // std::vector<std::size_t> sortedKeys(particleCount);
-    // std::vector<std::size_t> sortedValues(particleCount);
-
-    // CUDA_CHECK(cudaMemcpy(
-    //     sortedKeys.data(),
-    //     d_keys_out_,
-    //     particleCount * sizeof(std::size_t),
-    //     cudaMemcpyDeviceToHost
-    // ));
-
-    // CUDA_CHECK(cudaMemcpy(
-    //     sortedValues.data(),
-    //     d_values_out_,
-    //     particleCount * sizeof(std::size_t),
-    //     cudaMemcpyDeviceToHost
-    // ));
-
-    // for (std::size_t idx = 0; idx < particleCount; ++idx) {
-    //     std::cout << "idx=" << idx
-    //             << " key=" << sortedKeys[idx]
-    //             << " particleID=" << sortedValues[idx]
-    //             << '\n';
-    // }
-    // //End debug
-
     initOffsetsBuffers(threadsPerBlock);
     // // Compute offset buffers
     defineOffsetsBuffer
@@ -225,41 +195,6 @@ void SortedUniformGrid<D, T>::build(
                 particleCount,
                 offsetsBuffersSize_
             );
-
-    CUDA_CHECK(cudaGetLastError());
-    CUDA_CHECK(cudaDeviceSynchronize());
-
-    // Debug
-
-    // std::vector<std::size_t> cellStart_(offsetsBuffersSize_);
-    // std::vector<std::size_t> cellEnd_(offsetsBuffersSize_);
-
-    // CUDA_CHECK(cudaMemcpy(
-    //     cellStart_.data(),
-    //     d_cellStart_,
-    //     offsetsBuffersSize_ * sizeof(std::size_t),
-    //     cudaMemcpyDeviceToHost
-    // ));
-
-    // CUDA_CHECK(cudaMemcpy(
-    //     cellEnd_.data(),
-    //     d_cellEnd_,
-    //     offsetsBuffersSize_ * sizeof(std::size_t),
-    //     cudaMemcpyDeviceToHost
-    // ));
-
-    // for (std::size_t cell = 0; cell < offsetsBuffersSize_; ++cell) {
-    //     if (cellStart_[cell] != particleCount) {
-    //         std::cout << "cell=" << cell
-    //                 << " start=" << cellStart_[cell]
-    //                 << " end=" << cellEnd_[cell]
-    //                 << '\n';
-    //     }
-    // }
-    //End debug
-
-    // CUDA_CHECK(cudaGetLastError());
-    // CUDA_CHECK(cudaDeviceSynchronize());
 }
 
 template<int D, typename T>

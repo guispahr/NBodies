@@ -1,6 +1,5 @@
 #pragma once
 
-// #include "physics_backend.h"
 #include "simulation/Particle.h"
 #include "simulation/Vec.h"
 #include "simulation/physics/cuda/CUDAContact.h"
@@ -8,10 +7,6 @@
 #include "simulation/spatial/cuda/LBVH.cuh"
 
 #include <cuda_runtime.h>
-// #include <vector>
-// #include <cstddef>
-
-
 
 template<int D, typename T>
 class ContactGenerator
@@ -26,11 +21,6 @@ public:
 
     ContactGenerator(ContactGenerator&& other) noexcept;
     ContactGenerator& operator=(ContactGenerator&& other) noexcept;
-
-    // void generateContacts(
-    //     Particle<D, T>* d_particles,
-    //     std::size_t particleCount
-    // );
 
     void generateContacts(
         Particle<D, T>* d_particles,

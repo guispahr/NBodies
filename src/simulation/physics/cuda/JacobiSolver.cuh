@@ -6,7 +6,6 @@
 #include "simulation/physics/cuda/CUDAContact.h"
 
 #include <cuda_runtime.h>
-#include <vector>
 #include <cstddef>
 
 struct JacobiSolverParameters;
@@ -88,29 +87,3 @@ __global__ void updateParticleVelocities(
     std::size_t numContacts,
     std::size_t particleCount
 );
-
-// template<typename T>
-// __global__ void computeNewVelocities2D(
-//     const Particle<2, T>* d_particles,
-//     Vec<2, T>* d_new_vel,
-//     const std::size_t* d_values_,
-//     const std::size_t* d_cellStart_,
-//     const std::size_t* d_cellEnd_,
-//     std::size_t particleCount_,
-//     int nx,
-//     int ny,
-//     T invCellSize
-// );
-
-// template<int D, typename T>
-// __device__ Vec<D, T> computeImpulse(
-//     Particle<D, T> pA,
-//     Particle<D, T> pB
-// );
-
-// template<int D, typename T>
-// __global__ void copyNewVelocities(
-//     Particle<D, T>* d_particles,
-//     Vec<D, T>* d_new_vel,
-//     std::size_t particleCount_
-// );

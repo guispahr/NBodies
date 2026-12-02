@@ -111,17 +111,6 @@ private:
 
 };
 
-
-// template<int D, typename T>
-// __global__ void mortonCodeKernel(
-//     const Particle<D, T>* particles,
-//     uint64_t  *d_morton_codes_,
-//     const Vec<D, T>& upperBounds,
-//     std::size_t particleCount_,
-//     float resolution,
-//     unsigned int numBits
-// );
-
 template<int D, typename T>
 __global__ void mortonCodeKernel(
     const Particle<D, T>* particles,

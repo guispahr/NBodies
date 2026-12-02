@@ -225,8 +225,6 @@ void JacobiSolver<D, T>::allocateResidualsBuffer(std::size_t totalContacts_)
         newCapacity *= 2;
     }
 
-    // const std::size_t newBytes =
-    //     newCapacity * sizeof(T);
     const std::size_t newBytes = newCapacity * sizeof(T);
 
     T* d_newResiduals = nullptr;
@@ -364,13 +362,6 @@ __global__ void accumulateImpulse(
     d_residuals[i] =
         max(T(0), contact.targetNormalVelocity - vn);
 
-    // T deltaLambda =
-    //     -vn / (invMassA + invMassB);
-
-    // constexpr T restitution = T(1);
-    // T deltaLambda = -(T(1) + restitution) * vn
-    //               / (invMassA + invMassB);
-
     T omega = T(jacobiRelaxation); // Starting experimental value
 
     T deltaLambda = omega * (contact.targetNormalVelocity- vn)
@@ -402,8 +393,6 @@ __global__ void applyVelocityDeltas(Particle<D,T>* p, Vec<D,T>* dv, size_t n)
     dv[i] = Vec<D,T>{};          // reset for the next iteration
 }
 
-// je devrais faire une liste pour chaque particule pour savoir directement quel contact prendre
-///// TO BE INVESTIGATED
 template<int D, typename T>
 __global__ void updateParticleVelocities(
     Particle<D, T>* d_particles,
@@ -440,10 +429,8 @@ __global__ void updateParticleVelocities(
 
     const T invMass = T(1) / d_particles[i].mass;
 
-    ////// SHOULD scale by /num contacts to avoid over correction //////
+    ////// SHOULD scale by /num contacts to avoid over correction ???//////
     d_particles[i].velocity += invMass * totalImpulse;
-    // d_nextVelocities[i] =
-    //     d_particles[i].velocity + invMass * totalImpulse;
 }
 
 

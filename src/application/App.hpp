@@ -19,7 +19,6 @@ private:
     Window window;
     Gui gui;
     Flags flags;
-    // SimulationParameters simulationParameters;
     std::unique_ptr<ISimulation> simulation;
     Camera camera;
     Renderer renderer;

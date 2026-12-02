@@ -647,15 +647,6 @@ void LBVH<D, T>::buildLBVH(
 
     // 5. Detect collisions
     // detectCollisions(d_particles, threadsPerBlock);
-
-    // debugLBVH(d_nodes_, d_flags_, particleCount);
-
-    // // 4. Calculate bounding boxes
-    // parallel_for each leaf:
-    //     calculateParticleAABB()
-
-    // parallel_bottom_up:
-    //     mergeChildAABBs()
 }
 
 template<int D, typename T>
@@ -809,13 +800,6 @@ LBVH<D, T>::buildBinaryTree(
         (particleCount_ + threadsPerBlock - 1)
         / threadsPerBlock
     );
-
-    // int numNodes = 2 * particleCount_ - 1;
-
-    // initializeParents<<<
-    //     (numNodes + threadsPerBlock - 1) / threadsPerBlock,
-    //     threadsPerBlock
-    // >>>(d_nodes_, numNodes);
 
     internalNodeConstruction
         <<<numBlocks, threadsPerBlock>>>(
@@ -1111,117 +1095,3 @@ template class LBVH<2, float>;
 template class LBVH<2, double>;
 template class LBVH<3, float>;
 template class LBVH<3, double>;
-
-// template __device__
-// float3 toFloat3<2, float>(const Vec<2, float>&);
-// template __device__
-// float3 toFloat3<2, double>(const Vec<2, double>&);
-// template __device__
-// float3 toFloat3<3, float>(const Vec<3, float>&);
-// template __device__
-// float3 toFloat3<3, double>(const Vec<3, double>&);
-
-
-// __global__ void buildBoxes(Node* nodes, int* flags, const AABB* primBoxes,
-//                            const int* primIds, int n)
-// {
-//     int tid = blockIdx.x * blockDim.x + threadIdx.x;
-//     if (tid >= n) return;
-
-//     int idx = (n - 1) + tid;
-//     nodes[idx].primId = primIds[tid];
-//     nodes[idx].box    = primBoxes[primIds[tid]];
-
-//     while (idx != 0) {
-//         __threadfence();                       // make my box visible
-//         int p = nodes[idx].parent;
-//         if (atomicAdd(&flags[p], 1) == 0)      // first to arrive: stop
-//             return;
-//         __threadfence();                       // see the sibling's box
-
-//         const AABB& a = nodes[nodes[p].left ].box;
-//         const AABB& b = nodes[nodes[p].right].box;
-//         nodes[p].box.lo = make_float3(fminf(a.lo.x, b.lo.x), fminf(a.lo.y, b.lo.y), fminf(a.lo.z, b.lo.z));
-//         nodes[p].box.hi = make_float3(fmaxf(a.hi.x, b.hi.x), fmaxf(a.hi.y, b.hi.y), fmaxf(a.hi.z, b.hi.z));
-//         idx = p;
-//     }
-// }
-
-// __device__ void traverse(
-//     int objectIndex,
-//     Node* nodes,
-//     AABB query
-// )
-// {
-//     int stack[64];
-//     int top = 0;
-
-//     stack[top++] = 0; // Root
-
-//     while (top > 0)
-//     {
-//         int nodeIndex = stack[--top];
-
-//         Node node = nodes[nodeIndex];
-
-//         if (!overlaps(query, node.aabb))
-//             continue;
-
-//         if (isLeaf(nodeIndex))
-//         {
-//             if (nodeIndex != objectIndex)
-//             {
-//                 // Potential collision candidate
-//             }
-//         }
-//         else
-//         {
-//             stack[top++] = node.left;
-//             stack[top++] = node.right;
-//         }
-//     }
-// }
-
-// template<int D, typename T>
-// unsigned int 
-// LBVH<D, T>::computeMortonBits()
-// {
-//     unsigned int maxCells = 0;
-
-//     for (size_t d = 0; d < D; ++d)
-//     {
-//         unsigned int cells = static_cast<unsigned int>(
-//             std::ceil(
-//                 upperBounds[d] / gridResolution
-//             )
-//         );
-
-//         maxCells = std::max(maxCells, cells);
-//     }
-
-//     if (maxCells == 0)
-//         return 0;
-
-//     return static_cast<unsigned int>(
-//         std::ceil(std::log2(maxCells))
-//     );
-// }
-
-// __device__ AABB merge(AABB a, AABB b)
-// {
-//     AABB result;
-
-//     result.min = make_float3(
-//         min(a.min.x, b.min.x),
-//         min(a.min.y, b.min.y),
-//         min(a.min.z, b.min.z)
-//     );
-
-//     result.max = make_float3(
-//         max(a.max.x, b.max.x),
-//         max(a.max.y, b.max.y),
-//         max(a.max.z, b.max.z)
-//     );
-
-//     return result;
-// }

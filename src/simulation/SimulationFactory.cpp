@@ -12,8 +12,6 @@ makeSimulation(const SimulationParameters& p) //should remove reference
     
     auto sim = std::make_unique<Sim>(p);
 
-    // sim->setBackend(p);
-
     return sim;
 }
 
@@ -28,7 +26,6 @@ createSimulation(const SimulationParameters& p)
 
         case Precision::Double:
             return makeSimulation<2, double>(p);
-            // throw std::invalid_argument("Not implemented");
         }
         break;
 
@@ -36,11 +33,9 @@ createSimulation(const SimulationParameters& p)
         switch (p.precision) {
         case Precision::Float:
             return makeSimulation<3, float>(p);
-            // throw std::invalid_argument("Not implemented");
 
         case Precision::Double:
             return makeSimulation<3, double>(p);
-            // throw std::invalid_argument("Not implemented");
         }
         break;
     }
@@ -61,7 +56,6 @@ createSimulation()
 
         case Precision::Double:
             return makeSimulation<2, double>(p);
-            // throw std::invalid_argument("Not implemented");
         }
         break;
 
@@ -69,11 +63,9 @@ createSimulation()
         switch (p.precision) {
         case Precision::Float:
             return makeSimulation<3, float>(p);
-            // throw std::invalid_argument("Not implemented");
 
         case Precision::Double:
             return makeSimulation<3, double>(p);
-            // throw std::invalid_argument("Not implemented");
         }
         break;
     }

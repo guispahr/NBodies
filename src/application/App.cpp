@@ -67,8 +67,6 @@ void Application::run()
 
         auto& simulationParameters = simulation->getSimulationParameters();
         
-        // gui.beginFrame(simulationParameters);
-        // gui.render();
         gui.render(
                 simulationParameters, 
                 simulation->getCpuParameters(),
@@ -77,7 +75,6 @@ void Application::run()
 
         if (1/(glfwGetTime() - lastUpdate + 1e-8) < simulationParameters.maxFPS)
         {
-                // std::cout << "FPS : " << 1/(glfwGetTime() - lastUpdate + 1e-8) <<std::endl;
                 if (simulation->getDimension() == D2)
                         renderer.render(*simulation, width, height);
                 else if (simulation->getDimension() == D3)
@@ -87,7 +84,6 @@ void Application::run()
                                 static_cast<float>(height);
                         camera.SetAspectRatio(aspect);
                         renderer.render3d(*simulation, camera, height);
-                        // renderer.render3d(*simulation, width, height);
                 }
                         
                 lastUpdate = glfwGetTime();
@@ -111,9 +107,6 @@ void Application::run()
 
 void Application::updateStatus()
 {
-        // auto [x, y, z] = simulation->getBounds();
-        // auto count = simulation->getParticleCount();
-
         if (flags.reset)
         {
                 auto parameters = simulation->getSimulationParameters();

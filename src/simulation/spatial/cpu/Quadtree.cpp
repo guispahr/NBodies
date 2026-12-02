@@ -36,14 +36,6 @@ QuadTreeNode<T> buildTree(
 
     rootNode.computeMassDistribution(particles);
 
-    // 1. For each particle, determine which quadrant contains its position. Add its index to that child or to the current leaf.
-
-    // 2. When a leaf exceeds its capacity, create four children and redistribute its existing particles among them. 
-    //    Stop at the maximum depth.
-
-    // 2. Given a position and a radius, skip every node whose bounds do not intersect the search area. Visit only the 
-    //    relevant nodes and check the actual particle distances.
-
     return rootNode;
 }
 

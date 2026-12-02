@@ -14,7 +14,6 @@ struct JacobiSolverParameters
     
 };
 
-
 struct CudaBackendParameters
 {
     float G = 50.0f;

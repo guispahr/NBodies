@@ -45,7 +45,6 @@ public:
     Dimensions getDimension() const override;
 
     bool isCuda() const;
-    // const std::vector<ParticleType>& getParticles() const;
     
     void setBackend() override;
 
@@ -60,7 +59,6 @@ public:
 private:
 
     SimulationParameters simParameters;
-    // std::vector<ParticleType> particles;
 
     std::unique_ptr<StorageType> storage;
     std::unique_ptr<BackendType> backend = nullptr;

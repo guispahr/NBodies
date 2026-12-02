@@ -20,8 +20,6 @@ public:
     Cuboid(Cuboid&& other) noexcept;
     Cuboid& operator=(Cuboid&& other) noexcept;
 
-    // GridMesh(GridMesh&& other) noexcept;
-    // GridMesh& operator=(GridMesh&& other) noexcept;
     std::vector<Vertex> getVertices() const;
     std::vector<unsigned int> getIndices() const;
 
