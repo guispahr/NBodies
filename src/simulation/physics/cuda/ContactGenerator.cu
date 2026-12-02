@@ -61,7 +61,7 @@ ContactGenerator<D, T>::ContactGenerator(ContactGenerator&& other) noexcept
       totalContacts_(other.totalContacts_),
       contactCapacity_(other.contactCapacity_),
       temp_storage_bytes_(other.temp_storage_bytes_),
-      contactDetected(other.contactDetected),
+      contactDetected(other.contactDetected)
 {
     release();
 
