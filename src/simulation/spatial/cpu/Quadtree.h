@@ -66,8 +66,6 @@ struct QuadTreeNode {
     void computeMassDistribution(
         const std::vector<Particle<2, T>>& particles
     );
-
-    
 };
 
 // void insert(QuadTreeNode& node,

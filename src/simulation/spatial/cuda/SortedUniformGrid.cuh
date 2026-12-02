@@ -33,6 +33,9 @@ public:
     SortedUniformGrid(const SortedUniformGrid&) = delete;
     SortedUniformGrid& operator=(const SortedUniformGrid&) = delete;
 
+    SortedUniformGrid(SortedUniformGrid&& other) noexcept;
+    SortedUniformGrid& operator=(SortedUniformGrid&& other) noexcept;
+
     void build(
         const Particle<D, T>* d_particles,
         std::size_t particleCount,

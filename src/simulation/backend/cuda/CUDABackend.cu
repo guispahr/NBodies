@@ -7,7 +7,8 @@
 #include "simulation/physics/cuda/ContactGenerator.cuh"
 #include "simulation/physics/cuda/JacobiSolver.cuh"
 
-
+#include <utility>
+#include <vector>
 #include <cuda_runtime.h>
 #include <stdexcept>
 #include <iostream>
@@ -426,8 +427,6 @@ namespace Debug {
 
         return h_total;
     }
-
-
 }
 
 template<int D, typename T>
@@ -438,7 +437,7 @@ CudaPhysicsBackend<D, T>::CudaPhysicsBackend(CudaBackendParameters& parameters)
       contactGenerator(std::make_unique<ContactGenerator<D, T>>()),
       jacobiSolver(
             std::make_unique<JacobiSolver<D, T>>(parameters.jacobiParameters)),
-      lbvh(std::make_unique<LinearBoundingVolumeHierarchy<D, T>>())
+      lbvh(std::make_unique<LBVH<D, T>>())
 {
     cudaMalloc(&d_energy_, 2 * sizeof(double));
 }
@@ -446,12 +445,49 @@ CudaPhysicsBackend<D, T>::CudaPhysicsBackend(CudaBackendParameters& parameters)
 template<int D, typename T>
 CudaPhysicsBackend<D, T>::~CudaPhysicsBackend()
 {
-    // if (d_particles_) cudaFree(d_particles_);
     if (d_energy_) cudaFree(d_energy_);
 
-    // d_particles_ = nullptr;
     d_energy_ = nullptr;
 }
+
+template<int D, typename T>
+CudaPhysicsBackend<D, T>&
+CudaPhysicsBackend<D, T>::operator=(
+    CudaPhysicsBackend&& other) noexcept
+{
+    if (this == &other)
+        return *this;
+
+    // Release our existing CUDA resource
+    if (d_energy_)
+        cudaFree(d_energy_);
+
+    // Transfer CUDA ownership
+    d_energy_ = other.d_energy_;
+    other.d_energy_ = nullptr;
+
+    // Transfer ownership of other objects
+    sortedUniformGrid = std::move(other.sortedUniformGrid);
+    contactGenerator = std::move(other.contactGenerator);
+    jacobiSolver = std::move(other.jacobiSolver);
+    lbvh = std::move(other.lbvh);
+
+    return *this;
+}
+
+template<int D, typename T>
+CudaPhysicsBackend<D, T>::CudaPhysicsBackend(
+    CudaPhysicsBackend&& other) noexcept
+    : parameters(other.parameters),
+      sortedUniformGrid(std::move(other.sortedUniformGrid)),
+      contactGenerator(std::move(other.contactGenerator)),
+      jacobiSolver(std::move(other.jacobiSolver)),
+      lbvh(std::move(other.lbvh)),
+      d_energy_(other.d_energy_)
+{
+    other.d_energy_ = nullptr;
+}
+
 
 template<int D, typename T>
 void CudaPhysicsBackend<D, T>::step(
@@ -490,9 +526,6 @@ void CudaPhysicsBackend<D, T>::step2D(
     SimulationBounds bounds
 )
 {
-    // std::cout << "Bounds : " << bounds.x <<  bounds.y <<  bounds.z << std::endl;
-    // std::cout << "dt : " << dt << std::endl;
-
     std::size_t particleCount_ = storage.size();
     ParticleType* d_particles_ = storage.getDeviceData();
 
@@ -512,15 +545,6 @@ void CudaPhysicsBackend<D, T>::step2D(
             dt,
             bounds
     );
-    
-
-    // veloAccVerletIntegration<D, T>
-    //     <<<numBlocks, threadsPerBlock>>>(
-    //         d_particles_,
-    //         particleCount_,
-    //         dt,
-    //         (T)parameters.G
-    // );
     
     veloAccVerletIntegration<D, T, threadsPerBlock>
         <<<numBlocks, threadsPerBlock>>>(
@@ -555,36 +579,30 @@ void CudaPhysicsBackend<D, T>::step2D(
         const double potential = energy[1];
         const double total = kinetic + potential;
 
-        // std::cout << "Kinetic " << kinetic 
-        //           << ", Potential " << potential << ", Total "
-        //           << total << '\n';
-
-        std::cout << "Total " << total << '\n';
+        std::cout << "Kinetic " << kinetic 
+                  << ", Potential " << potential << ", Total "
+                  << total << '\n';
     }
 
-    // cudaDeviceSynchronize();
-    T invCellSize = T(1) / (T)parameters.cellSize;
+    // T invCellSize = T(1) / (T)parameters.cellSize;
 
-    int nx = (int)ceil(bounds.x * invCellSize);
-    int ny = (int)ceil(bounds.y * invCellSize);
-    int nz = (int)ceil(bounds.z * invCellSize);
+    // int nx = (int)ceil(bounds.x * invCellSize);
+    // int ny = (int)ceil(bounds.y * invCellSize);
+    // int nz = (int)ceil(bounds.z * invCellSize);
     
-    sortedUniformGrid->build(
-        d_particles_,
-        particleCount_,
-        nx,
-        ny,
-        nz,
-        invCellSize,
-        threadsPerBlock,
-        numBlocks
-    );
+    // sortedUniformGrid->build(
+    //     d_particles_,
+    //     particleCount_,
+    //     nx,
+    //     ny,
+    //     nz,
+    //     invCellSize,
+    //     threadsPerBlock,
+    //     numBlocks
+    // );
 
     std::vector<int> upperBounds = {bounds.x, bounds.y};
     lbvh->buildLBVH(d_particles_, upperBounds, particleCount_, threadsPerBlock);
-
-    CUDA_CHECK(cudaDeviceSynchronize());
-    // cudaDeviceSynchronize();
 
     contactGenerator->generateContacts(
         d_particles_,
@@ -600,10 +618,10 @@ void CudaPhysicsBackend<D, T>::step2D(
     //     threadsPerBlock
     // );
 
-    auto bf = Debug::countCollisionsBruteForce<D, T>(d_particles_, particleCount_);
-    // printf("Brute-force collisions: %llu\n", bf);
-    if (bf =! contactGenerator->contactCount())
-        printf("Brute-force collisions: %llu ; LBVH : %llu \n", bf, (unsigned long long)contactGenerator->contactCount());
+    // auto bf = Debug::countCollisionsBruteForce<D, T>(d_particles_, particleCount_);
+    // if (bf =! contactGenerator->contactCount())
+    //     printf("Brute-force collisions: %llu ; LBVH : %llu \n", bf, (unsigned long long)contactGenerator->contactCount());
+
     jacobiSolver->solve(
         d_particles_,
         contactGenerator->contacts(),
@@ -612,31 +630,6 @@ void CudaPhysicsBackend<D, T>::step2D(
         threadsPerBlock,
         numBlocks
     );
-
-    // auto d_values = sortedUniformGrid->values();
-    // auto d_cellStart = sortedUniformGrid->cellStart();
-    // auto d_cellEnd = sortedUniformGrid->cellEnd();
-
-    // jacobiSolver->solve(
-    //     d_particles_,
-    //     d_values,
-    //     d_cellStart,
-    //     d_cellEnd,
-    //     particleCount_,
-    //     nx, 
-    //     ny,
-    //     nz,
-    //     invCellSize,
-    //     threadsPerBlock,
-    //     numBlocks
-    // );
-
-    // std::vector<int> upperBounds = {bounds.x, bounds.y};
-    // lbvh->buildLBVH(d_particles_, upperBounds, particleCount_, threadsPerBlock);
-    // CUDA_CHECK(cudaGetLastError());
-    // CUDA_CHECK(cudaDeviceSynchronize());
-
-    // copyParticlesToCPU(particles);
 }
 
 template<int D, typename T>
@@ -699,16 +692,11 @@ void CudaPhysicsBackend<D, T>::step3D(
         const double potential = energy[1];
         const double total = kinetic + potential;
 
-        // std::cout << "Kinetic " << kinetic 
-        //           << ", Potential " << potential << ", Total "
-        //           << total << '\n';
-
-        std::cout << "Total " << total << '\n';
-        if (total == NAN)
-            exit(0);
+        std::cout << "Kinetic " << kinetic 
+                  << ", Potential " << potential << ", Total "
+                  << total << '\n';
     }
 
-    // cudaDeviceSynchronize();
 
     T invCellSize = T(1) / (T)parameters.cellSize;
 
@@ -743,24 +731,6 @@ void CudaPhysicsBackend<D, T>::step3D(
         threadsPerBlock,
         numBlocks
     );
-
-    // jacobiSolver->solve(
-    //     d_particles_,
-    //     d_values,
-    //     d_cellStart,
-    //     d_cellEnd,
-    //     particleCount_,
-    //     nx, 
-    //     ny,
-    //     nz,
-    //     invCellSize,
-    //     threadsPerBlock,
-    //     numBlocks
-    // );
-
-    // CUDA_CHECK(cudaDeviceSynchronize());
-
-    // copyParticlesToCPU(particles);
 }
 
 
@@ -768,67 +738,3 @@ template class CudaPhysicsBackend<2, float>;
 template class CudaPhysicsBackend<2, double>;
 template class CudaPhysicsBackend<3, float>;
 template class CudaPhysicsBackend<3, double>;
-
-// template<int D, typename T>
-// void CudaPhysicsBackend<D, T>::copyParticlesToGPU(
-//     const std::vector<Particle<D, T>>& input
-// )
-// {
-//     using ParticleType = Particle<D, T>;
-//     particleCount_ = input.size();
-
-//     if (particleCount_ > particleCapacity_) {
-//         if (d_particles_ != nullptr) {
-//             cudaFree(d_particles_);
-//             d_particles_ = nullptr;
-//         }
-
-//         if (particleCount_ > 0) {
-//             cudaError_t err = cudaMalloc(
-//                 reinterpret_cast<void**>(&d_particles_),
-//                 particleCount_ * sizeof(ParticleType)
-//             );
-
-//             if (err != cudaSuccess) {
-//                 particleCapacity_ = 0;
-//                 throw std::runtime_error(cudaGetErrorString(err));
-//             }
-//         }
-
-//         particleCapacity_ = particleCount_;
-//     }
-
-//     if (particleCount_ > 0) {
-//         cudaError_t err = cudaMemcpy(
-//             d_particles_,
-//             input.data(),
-//             particleCount_ * sizeof(ParticleType),
-//             cudaMemcpyHostToDevice
-//         );
-
-//         if (err != cudaSuccess)
-//             throw std::runtime_error(cudaGetErrorString(err));
-//     }
-// }
-
-// template<int D, typename T>
-// void CudaPhysicsBackend<D, T>::copyParticlesToCPU(
-//     std::vector<Particle<D, T>>& output) const
-// {
-//     if (output.size() != particleCount_)
-//         output.resize(particleCount_);
-
-//     if (particleCount_ == 0)
-//         return;
-
-//     cudaError_t err = cudaMemcpy(
-//         output.data(),
-//         d_particles_,
-//         particleCount_ * sizeof(Particle<D, T>),
-//         cudaMemcpyDeviceToHost
-//     );
-
-//     if (err != cudaSuccess)
-//         throw std::runtime_error(cudaGetErrorString(err));
-// }
-

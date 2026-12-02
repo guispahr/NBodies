@@ -1,6 +1,5 @@
 #pragma once
 
-// #include "physics_backend.h"
 #include "simulation/Particle.h"
 #include "simulation/Vec.h"
 
@@ -29,14 +28,22 @@ struct LBVHView
     float gridResolution;
 };
 
+// Linear Bounding Volume Hierarchy
+
 template<int D, typename T>
-class LinearBoundingVolumeHierarchy
+class LBVH
 {
 public:
 
-    LinearBoundingVolumeHierarchy() = default;
+    LBVH() = default;
 
-    ~LinearBoundingVolumeHierarchy();
+    ~LBVH();
+
+    LBVH(const LBVH&) = delete;
+    LBVH& operator=(const LBVH&) = delete;
+
+    LBVH(LBVH&& other) noexcept;
+    LBVH& operator=(LBVH&& other) noexcept;
 
     void buildLBVH(
         const Particle<D, T>* d_particles,

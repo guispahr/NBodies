@@ -56,6 +56,61 @@ ContactGenerator<D,T>::~ContactGenerator()
 }
 
 template<int D, typename T>
+ContactGenerator<D, T>::ContactGenerator(ContactGenerator&& other) noexcept
+    : size_(other.size_),
+      totalContacts_(other.totalContacts_),
+      contactCapacity_(other.contactCapacity_),
+      temp_storage_bytes_(other.temp_storage_bytes_),
+      contactDetected(other.contactDetected),
+{
+    release();
+
+    d_contactCounts_ = other.d_contactCounts_;
+    d_contactOffsets_ = other.d_contactOffsets_;
+    d_contacts_ = other.d_contacts_;
+
+    other.d_contactCounts_ = nullptr;
+    other.d_contactOffsets_ = nullptr;
+    other.d_contacts_ = nullptr;
+    
+    other.size_ = 0;
+    other.totalContacts_ = 0;
+    other.contactCapacity_ = 0;
+    other.temp_storage_bytes_ = 0;
+    other.contactDetected = false;
+}
+
+template<int D, typename T>
+ContactGenerator<D, T>& ContactGenerator<D, T>::operator=(ContactGenerator&& other) noexcept
+{
+    if (this == &other)
+        return *this;
+    
+    release();
+
+    d_contactCounts_ = other.d_contactCounts_;
+    d_contactOffsets_ = other.d_contactOffsets_;
+    d_contacts_ = other.d_contacts_;
+    size_ = other.size_;
+    totalContacts_ = other.totalContacts_;
+    contactCapacity_ = other.contactCapacity_;
+    temp_storage_bytes_ = other.temp_storage_bytes_;
+    contactDetected = other.contactDetected;
+
+    other.d_contactCounts_ = nullptr;
+    other.d_contactOffsets_ = nullptr;
+    other.d_contacts_ = nullptr;
+    
+    other.size_ = 0;
+    other.totalContacts_ = 0;
+    other.contactCapacity_ = 0;
+    other.temp_storage_bytes_ = 0;
+    other.contactDetected = false;
+
+    return *this;
+}
+
+template<int D, typename T>
 void ContactGenerator<D,T>::generateContacts(
     Particle<D, T>* d_particles,
     UniformGridView<T> view,

@@ -87,24 +87,11 @@ endif()
 
 target_include_directories(NBodies PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
-    # src/application
-
-    # src/window
-
-    # src/gui
-
-    # src/simulation
-
-    # src/graphics
-
-    # src/camera
-
-    # src/renderer
     
-    third_party
-    third_party/glad/include
-    third_party/imgui
-    third_party/imgui/backends
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/backends
 )
 
 target_compile_options(NBodies PRIVATE

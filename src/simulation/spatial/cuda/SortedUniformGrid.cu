@@ -29,6 +29,92 @@ SortedUniformGrid<D, T>::~SortedUniformGrid()
 }
 
 template<int D, typename T>
+SortedUniformGrid<D, T>::SortedUniformGrid(
+    SortedUniformGrid&& other) noexcept
+{
+    release();
+
+    d_keys_in_ = other.d_keys_in_;
+    d_keys_out_ = other.d_keys_out_;
+    d_values_in_ = other.d_values_in_;
+    d_values_out_ = other.d_values_out_;
+    d_cellStart_ = other.d_cellStart_;
+    d_cellEnd_ = other.d_cellEnd_;
+    d_temp_storage_ = other.d_temp_storage_;
+
+    temp_storage_bytes_ = other.temp_storage_bytes_;
+    capacity_ = other.capacity_;
+    size_ = other.size_;
+    offsetsBuffersSize_ = other.offsetsBuffersSize_;
+    invCellSize = other.invCellSize;
+    nx = other.nx;
+    ny = other.ny;
+    nz = other.nz;
+
+    other.d_keys_in_ = nullptr;
+    other.d_keys_out_ = nullptr;
+    other.d_values_in_ = nullptr;
+    other.d_values_out_ = nullptr;
+    other.d_cellStart_ = nullptr;
+    other.d_cellEnd_ = nullptr;
+    other.d_temp_storage_ = nullptr;
+    other.temp_storage_bytes_ = 0;
+    other.capacity_ = 0;
+    other.size_ = 0;
+    other.offsetsBuffersSize_ = 0;
+    other.invCellSize = 0;
+    other.nx = 0;
+    other.ny = 0;
+    other.nz = 0;
+}
+
+template<int D, typename T>
+SortedUniformGrid<D, T>&
+SortedUniformGrid<D, T>::operator=(
+    SortedUniformGrid&& other) noexcept
+{
+    if (this == &other)
+        return *this;
+
+    release();
+
+    d_keys_in_ = other.d_keys_in_;
+    d_keys_out_ = other.d_keys_out_;
+    d_values_in_ = other.d_values_in_;
+    d_values_out_ = other.d_values_out_;
+    d_cellStart_ = other.d_cellStart_;
+    d_cellEnd_ = other.d_cellEnd_;
+    d_temp_storage_ = other.d_temp_storage_;
+
+    temp_storage_bytes_ = other.temp_storage_bytes_;
+    capacity_ = other.capacity_;
+    size_ = other.size_;
+    offsetsBuffersSize_ = other.offsetsBuffersSize_;
+    invCellSize = other.invCellSize;
+    nx = other.nx;
+    ny = other.ny;
+    nz = other.nz;
+
+    other.d_keys_in_ = nullptr;
+    other.d_keys_out_ = nullptr;
+    other.d_values_in_ = nullptr;
+    other.d_values_out_ = nullptr;
+    other.d_cellStart_ = nullptr;
+    other.d_cellEnd_ = nullptr;
+    other.d_temp_storage_ = nullptr;
+    other.temp_storage_bytes_ = 0;
+    other.capacity_ = 0;
+    other.size_ = 0;
+    other.offsetsBuffersSize_ = 0;
+    other.invCellSize = 0;
+    other.nx = 0;
+    other.ny = 0;
+    other.nz = 0;
+
+    return *this;
+}
+
+template<int D, typename T>
 void SortedUniformGrid<D, T>::build(
     const Particle<D, T>* d_particles,
     std::size_t particleCount,

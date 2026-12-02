@@ -43,6 +43,60 @@ JacobiSolver<D, T>::~JacobiSolver()
     release();
 }
 
+template<int D, typename T>
+JacobiSolver<D, T>::JacobiSolver(JacobiSolver&& other) noexcept
+    : solverParameters(other.solverParameters)
+{
+    release();
+
+    d_new_vel_ = other.d_new_vel_;
+    d_residuals_ = other.d_residuals_;
+    d_maxResidual_ = other.d_maxResidual_;
+    d_reduceTemp_ = other.d_reduceTemp_;
+
+    size_ = other.size_;
+    residualCapacity_ = other.residualCapacity_;
+    reduceTempBytes_ = other.reduceTempBytes_;
+
+    other.d_new_vel_ = nullptr;
+    other.d_residuals_ = nullptr;
+    other.d_maxResidual_ = nullptr;
+    other.d_reduceTemp_ = nullptr;
+    
+    other.size_ = 0;
+    other.residualCapacity_ = 0;
+    other.reduceTempBytes_ = 0;
+}
+
+template<int D, typename T>
+JacobiSolver<D, T>& JacobiSolver<D, T>::operator=(JacobiSolver&& other) noexcept
+{
+    if (this == &other)
+        return *this;
+    
+    release();
+
+    d_new_vel_ = other.d_new_vel_;
+    d_residuals_ = other.d_residuals_;
+    d_maxResidual_ = other.d_maxResidual_;
+    d_reduceTemp_ = other.d_reduceTemp_;
+
+    size_ = other.size_;
+    residualCapacity_ = other.residualCapacity_;
+    reduceTempBytes_ = other.reduceTempBytes_;
+
+    other.d_new_vel_ = nullptr;
+    other.d_residuals_ = nullptr;
+    other.d_maxResidual_ = nullptr;
+    other.d_reduceTemp_ = nullptr;
+    
+    other.size_ = 0;
+    other.residualCapacity_ = 0;
+    other.reduceTempBytes_ = 0;
+
+    return *this;
+}
+
 
 template<int D, typename T>
 void JacobiSolver<D, T>::solve(

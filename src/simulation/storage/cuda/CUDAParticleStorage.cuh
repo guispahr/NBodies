@@ -27,12 +27,43 @@ public:
 
     using ParticleType = Particle<D, T>;
 
+    CudaParticleStorage() = default;
     ~CudaParticleStorage()
     {
         if (d_particles_)
             cudaFree(d_particles_);
 
         d_particles_ = nullptr;
+    }
+
+    CudaParticleStorage(const CudaParticleStorage&) = delete;
+    CudaParticleStorage& operator=(const CudaParticleStorage&) = delete;
+
+    CudaParticleStorage(CudaParticleStorage&& other) noexcept
+        : d_particles_(other.d_particles_),
+        particleCount(other.particleCount)
+    {
+        other.d_particles_ = nullptr;
+        other.particleCount = 0;
+    }
+
+    CudaParticleStorage& operator=(CudaParticleStorage&& other) noexcept
+    {
+        if (this == &other)
+            return *this;
+
+        if (d_particles_)
+        {
+            cudaFree(d_particles_);
+        }
+
+        d_particles_ = other.d_particles_;
+        particleCount = other.particleCount;
+
+        other.d_particles_ = nullptr;
+        other.particleCount = 0;
+
+        return *this;
     }
 
     void initialize(
@@ -93,16 +124,6 @@ public:
     {
         return d_particles_;
     }
-
-    // ParticleType* getDeviceData()
-    // {
-    //     return d_particles_;
-    // }
-
-    // const ParticleType* getDeviceData() const
-    // {
-    //     return d_particles_;
-    // }
 
 private:
 

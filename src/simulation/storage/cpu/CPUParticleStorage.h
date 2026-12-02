@@ -10,6 +10,11 @@ public:
 
     using ParticleType = Particle<D, T>;
 
+    // Unnecessary but for clarity
+    CpuParticleStorage() = default;
+    CpuParticleStorage(const CpuParticleStorage&) = default;
+    CpuParticleStorage& operator=(const CpuParticleStorage&) = default;
+
     void initialize(
         const std::vector<ParticleType>& particles
     ) override

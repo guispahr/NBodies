@@ -555,13 +555,77 @@ namespace {
 }
 
 template<int D, typename T>
-LinearBoundingVolumeHierarchy<D, T>::~LinearBoundingVolumeHierarchy()
+LBVH<D, T>::~LBVH()
 {
     release();
 }
 
 template<int D, typename T>
-void LinearBoundingVolumeHierarchy<D, T>::buildLBVH(
+LBVH<D, T>::LBVH(
+    LBVH&& other) noexcept
+{
+    release();
+
+    d_morton_codes_ = other.d_morton_codes_;
+    d_indexes_ = other.d_indexes_;
+    d_sorted_morton_codes_ = other.d_sorted_morton_codes_;
+    d_sorted_indexes_ = other.d_sorted_indexes_;
+    d_temp_storage_ = other.d_temp_storage_;
+    d_nodes_ = other.d_nodes_;
+    d_flags_ = other.d_flags_;
+
+    temp_storage_bytes_ = other.temp_storage_bytes_;
+    particleCount_ = other.particleCount_;
+
+    other.d_morton_codes_ = nullptr;
+    other.d_indexes_ = nullptr;
+    other.d_sorted_morton_codes_ = nullptr;
+    other.d_sorted_indexes_ = nullptr;
+    other.d_temp_storage_ = nullptr;
+    other.d_nodes_ = nullptr;
+    other.d_flags_ = nullptr;
+    other.temp_storage_bytes_ = 0;
+    other.particleCount_ = 0;
+}
+
+template<int D, typename T>
+LBVH<D, T>&
+LBVH<D, T>::operator=(
+    LBVH&& other) noexcept
+{
+    if (this == &other)
+        return *this;
+
+    release();
+
+    d_morton_codes_ = other.d_morton_codes_;
+    d_indexes_ = other.d_indexes_;
+    d_sorted_morton_codes_ = other.d_sorted_morton_codes_;
+    d_sorted_indexes_ = other.d_sorted_indexes_;
+    d_temp_storage_ = other.d_temp_storage_;
+    d_nodes_ = other.d_nodes_;
+    d_flags_ = other.d_flags_;
+
+    temp_storage_bytes_ = other.temp_storage_bytes_;
+    particleCount_ = other.particleCount_;
+
+    other.d_morton_codes_ = nullptr;
+    other.d_indexes_ = nullptr;
+    other.d_sorted_morton_codes_ = nullptr;
+    other.d_sorted_indexes_ = nullptr;
+    other.d_temp_storage_ = nullptr;
+    other.d_nodes_ = nullptr;
+    other.d_flags_ = nullptr;
+    other.temp_storage_bytes_ = 0;
+    other.particleCount_ = 0;
+
+    return *this;
+}
+
+// LBVH& operator=(LBVH&& other) noexcept;
+
+template<int D, typename T>
+void LBVH<D, T>::buildLBVH(
     const Particle<D, T>* d_particles,
     const std::vector<int>& upperBounds,
     std::size_t particleCount,
@@ -595,13 +659,13 @@ void LinearBoundingVolumeHierarchy<D, T>::buildLBVH(
 }
 
 template<int D, typename T>
-const LBVHView<T> LinearBoundingVolumeHierarchy<D, T>::getView() const
+const LBVHView<T> LBVH<D, T>::getView() const
 {
     return {d_nodes_, d_sorted_indexes_, particleCount_, gridResolution};
 }
 
 template<int D, typename T>
-void LinearBoundingVolumeHierarchy<D, T>::prepareBuffers(
+void LBVH<D, T>::prepareBuffers(
     const Particle<D, T>* d_particles,
     std::size_t particleCount
 )
@@ -656,7 +720,7 @@ void LinearBoundingVolumeHierarchy<D, T>::prepareBuffers(
 
 template<int D, typename T>
 unsigned int
-LinearBoundingVolumeHierarchy<D, T>::computeMortonBits(const std::vector<int>& upperBounds)
+LBVH<D, T>::computeMortonBits(const std::vector<int>& upperBounds)
 {
     static_assert(D > 0, "Dimension must be positive");
 
@@ -690,7 +754,7 @@ LinearBoundingVolumeHierarchy<D, T>::computeMortonBits(const std::vector<int>& u
 
 
 template<int D, typename T>
-void LinearBoundingVolumeHierarchy<D, T>::computeMortonCodes(
+void LBVH<D, T>::computeMortonCodes(
     const Particle<D, T>* d_particles,
     const std::vector<int>& upperBounds,
     int threadsPerBlock
@@ -716,7 +780,7 @@ void LinearBoundingVolumeHierarchy<D, T>::computeMortonCodes(
 
 template<int D, typename T>
 void
-LinearBoundingVolumeHierarchy<D, T>::radixSort()
+LBVH<D, T>::radixSort()
 {
     if (particleCount_ == 0)
         return;
@@ -733,7 +797,7 @@ LinearBoundingVolumeHierarchy<D, T>::radixSort()
 
 template<int D, typename T>
 void
-LinearBoundingVolumeHierarchy<D, T>::buildBinaryTree(
+LBVH<D, T>::buildBinaryTree(
     const Particle<D, T>* d_particles, 
     int threadsPerBlock
 )
@@ -782,7 +846,7 @@ LinearBoundingVolumeHierarchy<D, T>::buildBinaryTree(
 }
 
 template<int D, typename T>
-void LinearBoundingVolumeHierarchy<D, T>::detectCollisions(
+void LBVH<D, T>::detectCollisions(
         const Particle<D, T>* d_particles,
         int threadsPerBlock
 )
@@ -806,7 +870,7 @@ void LinearBoundingVolumeHierarchy<D, T>::detectCollisions(
 }
 
 template<int D, typename T>
-void LinearBoundingVolumeHierarchy<D, T>::release()
+void LBVH<D, T>::release()
 {
     if (d_morton_codes_)   cudaFree(d_morton_codes_);
     if (d_indexes_)  cudaFree(d_indexes_);
@@ -1043,10 +1107,10 @@ __global__ void traverse(
 }
 
 
-template class LinearBoundingVolumeHierarchy<2, float>;
-template class LinearBoundingVolumeHierarchy<2, double>;
-template class LinearBoundingVolumeHierarchy<3, float>;
-template class LinearBoundingVolumeHierarchy<3, double>;
+template class LBVH<2, float>;
+template class LBVH<2, double>;
+template class LBVH<3, float>;
+template class LBVH<3, double>;
 
 // template __device__
 // float3 toFloat3<2, float>(const Vec<2, float>&);
@@ -1120,7 +1184,7 @@ template class LinearBoundingVolumeHierarchy<3, double>;
 
 // template<int D, typename T>
 // unsigned int 
-// LinearBoundingVolumeHierarchy<D, T>::computeMortonBits()
+// LBVH<D, T>::computeMortonBits()
 // {
 //     unsigned int maxCells = 0;
 

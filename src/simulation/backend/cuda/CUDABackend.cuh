@@ -3,7 +3,6 @@
 #include "simulation/backend/PhysicsBackend.h"
 #include "simulation/storage/cuda/CUDAParticleStorage.cuh"
 
-#include <vector>
 #include <cstddef>
 #include <memory>
 
@@ -17,7 +16,7 @@ template<int D, typename T>
 class SortedUniformGrid;
 
 template<int D, typename T>
-class LinearBoundingVolumeHierarchy;
+class LBVH;
 
 template<int D, typename T>
 class ContactGenerator;
@@ -35,32 +34,27 @@ public:
     CudaPhysicsBackend(CudaBackendParameters& parameters);
     ~CudaPhysicsBackend();
 
+    // Avoid copying large structures :)
+    CudaPhysicsBackend(const CudaPhysicsBackend&) = delete;
+    CudaPhysicsBackend& operator=(const CudaPhysicsBackend&) = delete;
+
+    // Handle std::move if needed
+    CudaPhysicsBackend(CudaPhysicsBackend&& other) noexcept;
+    CudaPhysicsBackend& operator=(CudaPhysicsBackend&& other) noexcept;
+
     void step(
         ParticleStorage<D, T>& storage,
         float dt,
         SimulationBounds bounds
     ) override;
 
-    // void copyParticlesToGPU(
-    //     const std::vector<ParticleType>& input
-    // );
-
-    // void copyParticlesToCPU(
-    //     std::vector<ParticleType>& output
-    // ) const;
-
 private:
-
-    // ParticleType* d_particles_ = nullptr;
-    // std::size_t particleCount_ = 0;
-    // std::size_t particleCapacity_ = 0;
  
     CudaBackendParameters& parameters;
     std::unique_ptr<SortedUniformGrid<D, T>> sortedUniformGrid;
+    std::unique_ptr<LBVH<D, T>> lbvh;
     std::unique_ptr<ContactGenerator<D, T>> contactGenerator;
     std::unique_ptr<JacobiSolver<D, T>> jacobiSolver;
-
-    std::unique_ptr<LinearBoundingVolumeHierarchy<D, T>> lbvh;
 
     double* d_energy_ = nullptr;
 

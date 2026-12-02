@@ -25,6 +25,9 @@ public:
     JacobiSolver(const JacobiSolver&) = delete;
     JacobiSolver& operator=(const JacobiSolver&) = delete;
 
+    JacobiSolver(JacobiSolver&& other) noexcept;
+    JacobiSolver& operator=(JacobiSolver&& other) noexcept;
+
     void solve(
         Particle<D, T>* d_particles,
         CudaContact<D, T>* d_contacts_,

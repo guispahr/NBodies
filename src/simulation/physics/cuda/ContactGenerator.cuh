@@ -21,6 +21,12 @@ public:
     ContactGenerator() = default;
     ~ContactGenerator();
 
+    ContactGenerator(const ContactGenerator&) = delete;
+    ContactGenerator& operator=(const ContactGenerator&) = delete;
+
+    ContactGenerator(ContactGenerator&& other) noexcept;
+    ContactGenerator& operator=(ContactGenerator&& other) noexcept;
+
     // void generateContacts(
     //     Particle<D, T>* d_particles,
     //     std::size_t particleCount
