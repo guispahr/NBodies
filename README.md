@@ -54,6 +54,10 @@ The main parts are:
 - OpenGL
 - CUB
 
+## Bugs discovered
+
+- Setting coefficient of restitution to zero produces error in Jacobi SOlver
+
 ## Things I'd like to explore next
 
 There are still plenty of things I'd like to try:

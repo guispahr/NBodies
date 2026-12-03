@@ -698,22 +698,32 @@ void CudaPhysicsBackend<D, T>::step3D(
     }
 
 
-    T invCellSize = T(1) / (T)parameters.cellSize;
+    // T invCellSize = T(1) / (T)parameters.cellSize;
 
-    int nx = (int)ceil(bounds.x * invCellSize);
-    int ny = (int)ceil(bounds.y * invCellSize);
-    int nz = (int)ceil(bounds.z * invCellSize);
+    // int nx = (int)ceil(bounds.x * invCellSize);
+    // int ny = (int)ceil(bounds.y * invCellSize);
+    // int nz = (int)ceil(bounds.z * invCellSize);
 
 
-    sortedUniformGrid->build(
+    // sortedUniformGrid->build(
+    //     d_particles_,
+    //     particleCount_,
+    //     nx,
+    //     ny,
+    //     nz,
+    //     invCellSize,
+    //     threadsPerBlock,
+    //     numBlocks
+    // );
+
+    std::vector<int> upperBounds = {bounds.x, bounds.y, bounds.z};
+    lbvh->buildLBVH(d_particles_, upperBounds, particleCount_, threadsPerBlock);
+
+    contactGenerator->generateContacts(
         d_particles_,
-        particleCount_,
-        nx,
-        ny,
-        nz,
-        invCellSize,
-        threadsPerBlock,
-        numBlocks
+        lbvh->getView(),
+        parameters.jacobiParameters.restitution,
+        threadsPerBlock
     );
 
     contactGenerator->generateContacts(
