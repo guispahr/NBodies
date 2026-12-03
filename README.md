@@ -56,7 +56,7 @@ The main parts are:
 
 ## Bugs discovered
 
-- Setting coefficient of restitution to zero produces error in Jacobi SOlver
+- Instability sometimes even when coefficient of restitution = 0
 
 ## Things I'd like to explore next
 

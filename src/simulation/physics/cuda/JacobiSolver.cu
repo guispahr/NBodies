@@ -138,8 +138,10 @@ void JacobiSolver<D, T>::solve(
             sizeof(T)
         ));
 
-        allocateResidualsBuffer(numContacts);
+        
     }
+    
+    allocateResidualsBuffer(numContacts);
     
     int numBlocksContact = static_cast<int>(
         (numContacts + threadsPerBlock - 1)
